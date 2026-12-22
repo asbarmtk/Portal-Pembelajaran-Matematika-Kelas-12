@@ -8350,27 +8350,34 @@ window.logoutSiswa = function () {
   tampilkanLayarLogin();
 };
 
-function inisialisasiLogin() {
-  const aktif = getSiswaAktif();
-  const kelasAktif = getKelasAktif();
-  if (aktif) {
-    localStorage.setItem("studentName", aktif);
-    if (kelasAktif) localStorage.setItem("studentClass", kelasAktif);
-    window.currentStudent = { name: aktif, class: kelasAktif };
-
-    tampilkanTombolLogout(aktif, kelasAktif);
-  } else {
-    tampilkanLayarLogin();
+function jalankanLoginAman() {
+  try {
+    if (!document.body) return;
+    const aktif = getSiswaAktif();
+    const kelasAktif = getKelasAktif();
+    if (aktif && aktif.trim() !== "") {
+      localStorage.setItem("studentName", aktif);
+      if (kelasAktif) localStorage.setItem("studentClass", kelasAktif);
+      window.currentStudent = { name: aktif, class: kelasAktif };
+      tampilkanTombolLogout(aktif, kelasAktif);
+    } else {
+      tampilkanLayarLogin();
+    }
+  } catch (err) {
+    console.error("Error Login:", err);
   }
 }
 
 if (document.readyState === "loading") {
-  window.addEventListener("DOMContentLoaded", inisialisasiLogin);
+  window.addEventListener("DOMContentLoaded", jalankanLoginAman);
 } else {
-  inisialisasiLogin();
+  jalankanLoginAman();
 }
 
-window.addEventListener("DOMContentLoaded", () => {
+window.addEventListener("load", () => {
+  if (!document.getElementById("loginOverlaySiswa") && !document.getElementById("badgeLoginSiswa")) {
+    jalankanLoginAman();
+  }
   if (typeof window.kirimLogAktivitas === "function") {
     window.kirimLogAktivitas("Halaman Utama", "Baru Membuka Aplikasi");
   }
