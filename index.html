@@ -4831,43 +4831,32 @@ function exitFullscreen() {
       // =========================================================================
       // 7. NAVIGASI TAB, SEMESTER, PERTEMUAN & MODE GURU (DENGAN EXAM LOCKDOWN)
       // =========================================================================
-const URL_SCRIPT_LOG = "https://script.google.com/macros/s/AKfycbzRNdGfW9NI4yAt4WmXotdxSpoECRovKJErwzbT8_aDS5bNeMTK6OuzLFX0AXWRveT1/exec";
-let lastLogKey = "";
-let lastLogTime = 0;
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4vzHmEJoeJNW5PqOTxuE7O3f6ifvtEYi-u1_Q6FmXr2CclwusTQNKEa9Z5y6brUo/exec";
 
-function kirimLogAktivitas(kategori, judulFitur = "-") {
-  const sekarang = Date.now();
-  const logKey = `${kategori}|${judulFitur}`;
-  if (logKey === lastLogKey && sekarang - lastLogTime < 5000) return;
-  lastLogKey = logKey;
-  lastLogTime = sekarang;
-
-  const nama = document.getElementById("tka-student-name")?.value?.trim()
-    || localStorage.getItem("studentName")
-    || "Tamu / Belum Login";
-  const kelas = document.getElementById("tka-student-class")?.value
-    || localStorage.getItem("studentClass")
-    || "-";
-
+function kirimLogAktivitas(category, title, lockdownStatus = "Sedang Login") {
   const payload = {
-    action: "aktivitas",
     date: new Date().toLocaleString("id-ID"),
-    studentName: nama,
-    studentClass: kelas,
-    category: kategori,
-    title: judulFitur,
-    score: "-",
-    lockdownStatus: "Sedang Login"
+    studentName: currentStudent?.name || "Tamu / Belum Login",
+    studentClass: currentStudent?.class || "-",
+    category: category,
+    title: title,
+    lockdownStatus: lockdownStatus
   };
 
-  fetch(URL_SCRIPT_LOG, {
+  fetch(APPS_SCRIPT_URL, {
     method: "POST",
-    mode: "no-cors",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    mode: "no-cors", // wajib agar tidak diblokir CORS
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8" // hindari preflight OPTIONS
+    },
     body: JSON.stringify(payload)
   })
-  .then(() => console.log("Log dikirim:", payload))
-  .catch((err) => console.warn("Gagal mengirim log aktivitas:", err));
+  .then(() => {
+    console.log("Log aktivitas terkirim:", title);
+  })
+  .catch((err) => {
+    console.error("Gagal kirim log aktivitas:", err);
+  });
 }
       
       const PetaHalaman = {
