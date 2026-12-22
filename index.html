@@ -415,45 +415,6 @@
             </button>
           </div>
         </div>
-
-const URL_SCRIPT_LOG = "https://script.google.com/macros/s/AKfycbzRNdGfW9NI4yAt4WmXotdxSpoECRovKJErwzbT8_aDS5bNeMTK6OuzLFX0AXWRveT1/exec";
-let lastLogKey = "";
-let lastLogTime = 0;
-
-function kirimLogAktivitas(kategori, judulFitur = "-") {
-  const sekarang = Date.now();
-  const logKey = `${kategori}|${judulFitur}`;
-
-  // Cegah pengiriman duplikat dalam 5 detik untuk halaman yang sama
-  if (logKey === lastLogKey && sekarang - lastLogTime < 5000) return;
-  lastLogKey = logKey;
-  lastLogTime = sekarang;
-
-  const nama = document.getElementById("tka-student-name")?.value?.trim()
-               || localStorage.getItem("studentName")
-               || "Tamu / Belum Login";
-  const kelas = document.getElementById("tka-student-class")?.value
-                || localStorage.getItem("studentClass")
-                || "-";
-
-  const payload = {
-    action: "aktivitas",
-    date: new Date().toLocaleString("id-ID"),
-    studentName: nama,
-    studentClass: kelas,
-    category: kategori,
-    title: judulFitur,
-    score: "-",
-    lockdownStatus: "Sedang Login"
-  };
-
-  fetch(URL_SCRIPT_LOG, {
-    method: "POST",
-    mode: "no-cors",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  }).catch(() => console.warn("Gagal mengirim log aktivitas."));
-}
         
         <!-- Navigasi 6 Tab Utama -->
         <nav class="mt-5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" aria-label="Navigasi Utama">
@@ -4870,6 +4831,44 @@ function exitFullscreen() {
       // =========================================================================
       // 7. NAVIGASI TAB, SEMESTER, PERTEMUAN & MODE GURU (DENGAN EXAM LOCKDOWN)
       // =========================================================================
+const URL_SCRIPT_LOG = "https://script.google.com/macros/s/AKfycbzRNdGfW9NI4yAt4WmXotdxSpoECRovKJErwzbT8_aDS5bNeMTK6OuzLFX0AXWRveT1/exec";
+let lastLogKey = "";
+let lastLogTime = 0;
+
+function kirimLogAktivitas(kategori, judulFitur = "-") {
+  const sekarang = Date.now();
+  const logKey = `${kategori}|${judulFitur}`;
+
+  if (logKey === lastLogKey && sekarang - lastLogTime < 5000) return;
+  lastLogKey = logKey;
+  lastLogTime = sekarang;
+
+  const nama = document.getElementById("tka-student-name")?.value?.trim()
+               || localStorage.getItem("studentName")
+               || "Tamu / Belum Login";
+  const kelas = document.getElementById("tka-student-class")?.value
+                || localStorage.getItem("studentClass")
+                || "-";
+
+  const payload = {
+    action: "aktivitas",
+    date: new Date().toLocaleString("id-ID"),
+    studentName: nama,
+    studentClass: kelas,
+    category: kategori,
+    title: judulFitur,
+    score: "-",
+    lockdownStatus: "Sedang Login"
+  };
+
+  fetch(URL_SCRIPT_LOG, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  }).catch(() => console.warn("Gagal mengirim log aktivitas."));
+}
+      
       const PetaHalaman = {
   "home": ["Halaman Utama", "Membuka Beranda"],
   "perangkat": ["Perangkat Pembelajaran", "Membuka Perangkat Pembelajaran"],
