@@ -4833,11 +4833,19 @@ function exitFullscreen() {
       // =========================================================================
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4vzHmEJoeJNW5PqOTxuE7O3f6ifvtEYi-u1_Q6FmXr2CclwusTQNKEa9Z5y6brUo/exec";
 
+      let currentStudent = {
+    name: localStorage.getItem("studentName") || "",
+    class: localStorage.getItem("studentClass") || ""
+  };
+      
 function kirimLogAktivitas(category, title, lockdownStatus = "Sedang Login") {
+  const savedName = currentStudent.name || localStorage.getItem("studentName") || "Belum Login";
+  const savedClass = currentStudent.class || localStorage.getItem("studentClass") || "-";
+
   const payload = {
     date: new Date().toLocaleString("id-ID"),
-    studentName: currentStudent?.name || "Tamu / Belum Login",
-    studentClass: currentStudent?.class || "-",
+    studentName: savedName,
+    studentClass: savedClass,
     category: category,
     title: title,
     lockdownStatus: lockdownStatus
@@ -4845,14 +4853,14 @@ function kirimLogAktivitas(category, title, lockdownStatus = "Sedang Login") {
 
   fetch(APPS_SCRIPT_URL, {
     method: "POST",
-    mode: "no-cors", // wajib agar tidak diblokir CORS
+    mode: "no-cors",
     headers: {
-      "Content-Type": "text/plain;charset=utf-8" // hindari preflight OPTIONS
+      "Content-Type": "text/plain;charset=utf-8"
     },
     body: JSON.stringify(payload)
   })
   .then(() => {
-    console.log("Log aktivitas terkirim:", title);
+    console.log("Log aktivitas terkirim:", savedName, savedClass, title);
   })
   .catch((err) => {
     console.error("Gagal kirim log aktivitas:", err);
@@ -8323,6 +8331,16 @@ window.prosesLoginSiswa = function () {
   localStorage.setItem("studentName", nama);
   localStorage.setItem("studentClass", kelas); // <-- BARU
 
+  currentStudent = { name: nama, class: kelas };
+
+  const loginOverlay = document.getElementById("loginOverlaySiswa");
+  if (loginOverlay) loginOverlay.style.display = "none";
+  tampilkanTombolLogout(nama, kelas);
+
+  if (typeof window.kirimLogAktivitas === "function") {
+    window.kirimLogAktivitas("Halaman Utama", "Baru Login");
+  }
+
   const loginOverlay = document.getElementById("loginOverlaySiswa");
   if (loginOverlay) loginOverlay.style.display = "none";
   tampilkanTombolLogout(nama, kelas);
@@ -8337,6 +8355,8 @@ window.logoutSiswa = function () {
   localStorage.removeItem(KELAS_STORAGE_KEY); // <-- BARU
   localStorage.removeItem("studentName");
   localStorage.removeItem("studentClass"); // <-- BARU
+  currentStudent = { name: "", class: "" };
+
   tampilkanLayarLogin();
 };
 
@@ -8346,6 +8366,8 @@ function inisialisasiLogin() {
   if (aktif) {
     localStorage.setItem("studentName", aktif);
     if (kelasAktif) localStorage.setItem("studentClass", kelasAktif);
+    currentStudent = { name: aktif, class: kelasAktif };
+
     tampilkanTombolLogout(aktif, kelasAktif);
   } else {
     tampilkanLayarLogin();
