@@ -8182,10 +8182,10 @@ document.addEventListener("visibilitychange", () => {
 }); 
     </script>
   <script>
-    // === SISTEM LOGIN SISWA (NAMA BEBAS + KELAS + PASSWORD KHUSUS KELAS) ===
+// === SISTEM LOGIN SISWA (NAMA BEBAS + KELAS + PASSWORD KHUSUS KELAS) ===
 const PASSWORD_KELAS = "MTK12AB"; // <-- Ganti dengan password/token khusus Anda
 const LOGIN_STORAGE_KEY = "sesi_login_siswa";
-const KELAS_STORAGE_KEY = "sesi_kelas_siswa"; // <-- BARU
+const KELAS_STORAGE_KEY = "sesi_kelas_siswa";
 
 function getSiswaAktif() {
   return localStorage.getItem(LOGIN_STORAGE_KEY);
@@ -8257,7 +8257,6 @@ function tampilkanLayarLogin() {
           style="width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;">
       </div>
 
-      <!-- TAMBAHAN INPUT KELAS -->
       <div style="text-align: left; margin-bottom: 12px;">
         <label style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:4px;">
           Kelas
@@ -8303,7 +8302,7 @@ function tampilkanLayarLogin() {
 
 window.prosesLoginSiswa = function () {
   const nama = (document.getElementById("inputLoginNama").value || "").trim();
-  const kelas = (document.getElementById("inputLoginKelas").value || "").trim(); // <-- BARU
+  const kelas = (document.getElementById("inputLoginKelas").value || "").trim();
   const pass = (document.getElementById("inputLoginPass").value || "").trim();
   const errEl = document.getElementById("pesanErrorLogin");
 
@@ -8326,20 +8325,11 @@ window.prosesLoginSiswa = function () {
   }
 
   localStorage.setItem(LOGIN_STORAGE_KEY, nama);
-  localStorage.setItem(KELAS_STORAGE_KEY, kelas); // <-- BARU
-  // Sinkronkan juga ke studentName & studentClass agar terbaca oleh kirimLogAktivitas()
+  localStorage.setItem(KELAS_STORAGE_KEY, kelas);
   localStorage.setItem("studentName", nama);
-  localStorage.setItem("studentClass", kelas); // <-- BARU
+  localStorage.setItem("studentClass", kelas);
 
-  currentStudent = { name: nama, class: kelas };
-
-  const loginOverlay = document.getElementById("loginOverlaySiswa");
-  if (loginOverlay) loginOverlay.style.display = "none";
-  tampilkanTombolLogout(nama, kelas);
-
-  if (typeof window.kirimLogAktivitas === "function") {
-    window.kirimLogAktivitas("Halaman Utama", "Baru Login");
-  }
+  window.currentStudent = { name: nama, class: kelas };
 
   const loginOverlay = document.getElementById("loginOverlaySiswa");
   if (loginOverlay) loginOverlay.style.display = "none";
@@ -8352,10 +8342,10 @@ window.prosesLoginSiswa = function () {
 
 window.logoutSiswa = function () {
   localStorage.removeItem(LOGIN_STORAGE_KEY);
-  localStorage.removeItem(KELAS_STORAGE_KEY); // <-- BARU
+  localStorage.removeItem(KELAS_STORAGE_KEY);
   localStorage.removeItem("studentName");
-  localStorage.removeItem("studentClass"); // <-- BARU
-  currentStudent = { name: "", class: "" };
+  localStorage.removeItem("studentClass");
+  window.currentStudent = { name: "", class: "" };
 
   tampilkanLayarLogin();
 };
@@ -8366,7 +8356,7 @@ function inisialisasiLogin() {
   if (aktif) {
     localStorage.setItem("studentName", aktif);
     if (kelasAktif) localStorage.setItem("studentClass", kelasAktif);
-    currentStudent = { name: aktif, class: kelasAktif };
+    window.currentStudent = { name: aktif, class: kelasAktif };
 
     tampilkanTombolLogout(aktif, kelasAktif);
   } else {
@@ -8385,6 +8375,6 @@ window.addEventListener("DOMContentLoaded", () => {
     window.kirimLogAktivitas("Halaman Utama", "Baru Membuka Aplikasi");
   }
 });
-  </script>
+</script>
 </body>
 </html>
