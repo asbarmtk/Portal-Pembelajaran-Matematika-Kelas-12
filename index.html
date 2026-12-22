@@ -8174,159 +8174,195 @@ document.addEventListener("visibilitychange", () => {
 }); 
     </script>
   <script>
-    // === SISTEM LOGIN SISWA (NAMA BEBAS + PASSWORD KHUSUS KELAS) ===
-    const PASSWORD_KELAS = "MTK12AB"; // <-- Ganti dengan password/token khusus Anda
-    const LOGIN_STORAGE_KEY = "sesi_login_siswa";
+    // === SISTEM LOGIN SISWA (NAMA BEBAS + KELAS + PASSWORD KHUSUS KELAS) ===
+const PASSWORD_KELAS = "MTK12AB"; // <-- Ganti dengan password/token khusus Anda
+const LOGIN_STORAGE_KEY = "sesi_login_siswa";
+const KELAS_STORAGE_KEY = "sesi_kelas_siswa"; // <-- BARU
 
-    function getSiswaAktif() {
-      return localStorage.getItem(LOGIN_STORAGE_KEY);
-    }
+function getSiswaAktif() {
+  return localStorage.getItem(LOGIN_STORAGE_KEY);
+}
 
-    function tampilkanTombolLogout(namaSiswa) {
-      let badge = document.getElementById("badgeLoginSiswa");
-      if (!badge) {
-        badge = document.createElement("div");
-        badge.id = "badgeLoginSiswa";
-        badge.style.cssText = `
-          position: fixed; top: 12px; right: 12px; z-index: 99990;
-          background: #0f172a; color: white; padding: 6px 12px;
-          border-radius: 999px; font-size: 12px; font-family: system-ui, sans-serif;
-          display: flex; align-items: center; gap: 10px;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-        `;
-        document.body.appendChild(badge);
-      }
-      badge.innerHTML = `
-        <span>👤 <b>${namaSiswa}</b></span>
-        <button onclick="window.logoutSiswa()" style="
-          background: #ef4444; color: white; border: none; padding: 3px 10px;
-          border-radius: 999px; font-size: 11px; cursor: pointer; font-weight: bold;
-        ">Logout</button>
-      `;
-    }
+function getKelasAktif() {
+  return localStorage.getItem(KELAS_STORAGE_KEY) || localStorage.getItem("studentClass") || "";
+}
 
-    function tampilkanLayarLogin() {
-      const badge = document.getElementById("badgeLoginSiswa");
-      if (badge) badge.remove();
+function tampilkanTombolLogout(namaSiswa, kelasSiswa = "") {
+  let badge = document.getElementById("badgeLoginSiswa");
+  if (!badge) {
+    badge = document.createElement("div");
+    badge.id = "badgeLoginSiswa";
+    badge.style.cssText = `
+      position: fixed; top: 12px; right: 12px; z-index: 99990;
+      background: #0f172a; color: white; padding: 6px 12px;
+      border-radius: 999px; font-size: 12px; font-family: system-ui, sans-serif;
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    `;
+    document.body.appendChild(badge);
+  }
+  const labelKelas = kelasSiswa ? ` (${kelasSiswa})` : "";
+  badge.innerHTML = `
+    <span>👤 <b>${namaSiswa}${labelKelas}</b></span>
+    <button onclick="window.logoutSiswa()" style="
+      background: #ef4444; color: white; border: none; padding: 3px 10px;
+      border-radius: 999px; font-size: 11px; cursor: pointer; font-weight: bold;
+    ">Logout</button>
+  `;
+}
 
-      let loginOverlay = document.getElementById("loginOverlaySiswa");
-      if (!loginOverlay) {
-        loginOverlay = document.createElement("div");
-        loginOverlay.id = "loginOverlaySiswa";
-        loginOverlay.style.cssText = `
-          position: fixed; inset: 0; z-index: 999998;
-          background: linear-gradient(135deg, #0f172a, #1e293b);
-          display: flex; align-items: center; justify-content: center;
-          padding: 20px; font-family: system-ui, -apple-system, sans-serif;
-        `;
-        document.body.appendChild(loginOverlay);
-      }
+function tampilkanLayarLogin() {
+  const badge = document.getElementById("badgeLoginSiswa");
+  if (badge) badge.remove();
 
-      loginOverlay.innerHTML = `
-        <div style="
-          background: white; width: 100%; max-width: 360px; padding: 28px;
-          border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.35);
-          text-align: center;
-        ">
-          <h2 style="margin: 0 0 6px; color: #0f172a; font-size: 20px; font-weight: 800;">
-            Login Siswa
-          </h2>
-          <p style="margin: 0 0 20px; color: #64748b; font-size: 13px;">
-            Masukkan nama lengkap dan token/password dari guru
-          </p>
+  let loginOverlay = document.getElementById("loginOverlaySiswa");
+  if (!loginOverlay) {
+    loginOverlay = document.createElement("div");
+    loginOverlay.id = "loginOverlaySiswa";
+    loginOverlay.style.cssText = `
+      position: fixed; inset: 0; z-index: 999998;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px; font-family: system-ui, -apple-system, sans-serif;
+    `;
+    document.body.appendChild(loginOverlay);
+  }
 
-          <div style="text-align: left; margin-bottom: 12px;">
-            <label style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:4px;">
-              Nama Siswa
-            </label>
-            <input id="inputLoginNama" type="text" placeholder="Ketik nama lengkap Anda..."
-              style="width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;">
-          </div>
+  loginOverlay.innerHTML = `
+    <div style="
+      background: white; width: 100%; max-width: 360px; padding: 28px;
+      border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+      text-align: center;
+    ">
+      <h2 style="margin: 0 0 6px; color: #0f172a; font-size: 20px; font-weight: 800;">
+        Login Siswa
+      </h2>
+      <p style="margin: 0 0 20px; color: #64748b; font-size: 13px;">
+        Masukkan nama lengkap, kelas, dan token/password dari guru
+      </p>
 
-          <div style="text-align: left; margin-bottom: 16px;">
-            <label style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:4px;">
-              Password / Token
-            </label>
-            <input id="inputLoginPass" type="password" placeholder="Masukkan password..."
-              style="width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;">
-          </div>
+      <div style="text-align: left; margin-bottom: 12px;">
+        <label style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:4px;">
+          Nama Siswa
+        </label>
+        <input id="inputLoginNama" type="text" placeholder="Ketik nama lengkap Anda..."
+          style="width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;">
+      </div>
 
-          <p id="pesanErrorLogin" style="color:#ef4444; font-size:12px; margin:0 0 12px; display:none;"></p>
+      <!-- TAMBAHAN INPUT KELAS -->
+      <div style="text-align: left; margin-bottom: 12px;">
+        <label style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:4px;">
+          Kelas
+        </label>
+        <select id="inputLoginKelas"
+          style="width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:white;">
+          <option value="">-- Pilih Kelas --</option>
+          <option value="XII-A1">XII-A1</option>
+          <option value="XII-A2">XII-A2</option>
+          <option value="XII-A3">XII-A3</option>
+          <option value="XII-B1">XII-B1</option>
+          <option value="XII-B2">XII-B2</option>
+          <option value="XII-B3">XII-B3</option>
+        </select>
+      </div>
 
-          <button onclick="window.prosesLoginSiswa()" style="
-            width: 100%; padding: 11px; background: #0284c7; color: white;
-            border: none; border-radius: 8px; font-size: 14px; font-weight: bold;
-            cursor: pointer;
-          ">Masuk</button>
-        </div>
-      `;
-      loginOverlay.style.display = "flex";
+      <div style="text-align: left; margin-bottom: 16px;">
+        <label style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:4px;">
+          Password / Token
+        </label>
+        <input id="inputLoginPass" type="password" placeholder="Masukkan password..."
+          style="width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;">
+      </div>
 
-      const passInput = document.getElementById("inputLoginPass");
-      if (passInput) {
-        passInput.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") window.prosesLoginSiswa();
-        });
-      }
-    }
+      <p id="pesanErrorLogin" style="color:#ef4444; font-size:12px; margin:0 0 12px; display:none;"></p>
 
-    window.prosesLoginSiswa = function () {
-      const nama = (document.getElementById("inputLoginNama").value || "").trim();
-      const pass = (document.getElementById("inputLoginPass").value || "").trim();
-      const errEl = document.getElementById("pesanErrorLogin");
+      <button onclick="window.prosesLoginSiswa()" style="
+        width: 100%; padding: 11px; background: #0284c7; color: white;
+        border: none; border-radius: 8px; font-size: 14px; font-weight: bold;
+        cursor: pointer;
+      ">Masuk</button>
+    </div>
+  `;
+  loginOverlay.style.display = "flex";
 
-      if (!nama) {
-        errEl.textContent = "Nama siswa wajib diisi!";
-        errEl.style.display = "block";
-        return;
-      }
-
-      if (pass !== PASSWORD_KELAS) {
-        errEl.textContent = "Password / token salah!";
-        errEl.style.display = "block";
-        return;
-      }
-
-      localStorage.setItem(LOGIN_STORAGE_KEY, nama);
-      // Sinkronkan juga ke studentName agar terbaca oleh kirimLogAktivitas()
-      localStorage.setItem("studentName", nama);
-
-      const loginOverlay = document.getElementById("loginOverlaySiswa");
-      if (loginOverlay) loginOverlay.style.display = "none";
-      tampilkanTombolLogout(nama);
-
-      if (typeof window.kirimLogAktivitas === "function") {
-        window.kirimLogAktivitas("Halaman Utama", "Baru Login");
-      }
-    };
-
-    window.logoutSiswa = function () {
-      localStorage.removeItem(LOGIN_STORAGE_KEY);
-      localStorage.removeItem("studentName");
-      tampilkanLayarLogin();
-    };
-
-    function inisialisasiLogin() {
-      const aktif = getSiswaAktif();
-      if (aktif) {
-        localStorage.setItem("studentName", aktif);
-        tampilkanTombolLogout(aktif);
-      } else {
-        tampilkanLayarLogin();
-      }
-    }
-
-    if (document.readyState === "loading") {
-      window.addEventListener("DOMContentLoaded", inisialisasiLogin);
-    } else {
-      inisialisasiLogin();
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      if (typeof window.kirimLogAktivitas === "function") {
-        window.kirimLogAktivitas("Halaman Utama", "Baru Membuka Aplikasi");
-      }
+  const passInput = document.getElementById("inputLoginPass");
+  if (passInput) {
+    passInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") window.prosesLoginSiswa();
     });
+  }
+}
+
+window.prosesLoginSiswa = function () {
+  const nama = (document.getElementById("inputLoginNama").value || "").trim();
+  const kelas = (document.getElementById("inputLoginKelas").value || "").trim(); // <-- BARU
+  const pass = (document.getElementById("inputLoginPass").value || "").trim();
+  const errEl = document.getElementById("pesanErrorLogin");
+
+  if (!nama) {
+    errEl.textContent = "Nama siswa wajib diisi!";
+    errEl.style.display = "block";
+    return;
+  }
+
+  if (!kelas) {
+    errEl.textContent = "Silakan pilih kelas terlebih dahulu!";
+    errEl.style.display = "block";
+    return;
+  }
+
+  if (pass !== PASSWORD_KELAS) {
+    errEl.textContent = "Password / token salah!";
+    errEl.style.display = "block";
+    return;
+  }
+
+  localStorage.setItem(LOGIN_STORAGE_KEY, nama);
+  localStorage.setItem(KELAS_STORAGE_KEY, kelas); // <-- BARU
+  // Sinkronkan juga ke studentName & studentClass agar terbaca oleh kirimLogAktivitas()
+  localStorage.setItem("studentName", nama);
+  localStorage.setItem("studentClass", kelas); // <-- BARU
+
+  const loginOverlay = document.getElementById("loginOverlaySiswa");
+  if (loginOverlay) loginOverlay.style.display = "none";
+  tampilkanTombolLogout(nama, kelas);
+
+  if (typeof window.kirimLogAktivitas === "function") {
+    window.kirimLogAktivitas("Halaman Utama", "Baru Login");
+  }
+};
+
+window.logoutSiswa = function () {
+  localStorage.removeItem(LOGIN_STORAGE_KEY);
+  localStorage.removeItem(KELAS_STORAGE_KEY); // <-- BARU
+  localStorage.removeItem("studentName");
+  localStorage.removeItem("studentClass"); // <-- BARU
+  tampilkanLayarLogin();
+};
+
+function inisialisasiLogin() {
+  const aktif = getSiswaAktif();
+  const kelasAktif = getKelasAktif();
+  if (aktif) {
+    localStorage.setItem("studentName", aktif);
+    if (kelasAktif) localStorage.setItem("studentClass", kelasAktif);
+    tampilkanTombolLogout(aktif, kelasAktif);
+  } else {
+    tampilkanLayarLogin();
+  }
+}
+
+if (document.readyState === "loading") {
+  window.addEventListener("DOMContentLoaded", inisialisasiLogin);
+} else {
+  inisialisasiLogin();
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  if (typeof window.kirimLogAktivitas === "function") {
+    window.kirimLogAktivitas("Halaman Utama", "Baru Membuka Aplikasi");
+  }
+});
   </script>
 </body>
 </html>
