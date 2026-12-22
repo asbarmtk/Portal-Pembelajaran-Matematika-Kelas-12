@@ -4878,6 +4878,17 @@ function kirimLogAktivitas(category, title, lockdownStatus = "Sedang Login") {
     console.error("Gagal kirim log aktivitas:", err);
   });
 }
+
+      window.kirimLogAktivitas = kirimLogAktivitas;
+
+const PetaHalaman = {
+  "home": ["Halaman Utama", "Membuka Beranda"],
+  "perangkat": ["Perangkat Pembelajaran", "Membuka Perangkat Pembelajaran"],
+  "kuis": ["Kuis", "Membuka Halaman Kuis"],
+  "sumatif": ["Tes Sumatif", "Membuka Halaman Tes Sumatif"],
+  "rekap": ["Rekap Nilai", "Melihat Rekap Nilai"],
+  "tugas": ["Kirim Tugas", "Membuka Form Kirim Tugas"]
+};
       
       function switchTab(tab) {
         if (isExamLocked() && examLockConfig.lockPortal && tab !== "sumatif") {
