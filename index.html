@@ -416,6 +416,45 @@
           </div>
         </div>
 
+const URL_SCRIPT_LOG = "https://script.google.com/macros/s/AKfycbzRNdGfW9NI4yAt4WmXotdxSpoECRovKJErwzbT8_aDS5bNeMTK6OuzLFX0AXWRveT1/exec";
+let lastLogKey = "";
+let lastLogTime = 0;
+
+function kirimLogAktivitas(kategori, judulFitur = "-") {
+  const sekarang = Date.now();
+  const logKey = `${kategori}|${judulFitur}`;
+
+  // Cegah pengiriman duplikat dalam 5 detik untuk halaman yang sama
+  if (logKey === lastLogKey && sekarang - lastLogTime < 5000) return;
+  lastLogKey = logKey;
+  lastLogTime = sekarang;
+
+  const nama = document.getElementById("tka-student-name")?.value?.trim()
+               || localStorage.getItem("studentName")
+               || "Tamu / Belum Login";
+  const kelas = document.getElementById("tka-student-class")?.value
+                || localStorage.getItem("studentClass")
+                || "-";
+
+  const payload = {
+    action: "aktivitas",
+    date: new Date().toLocaleString("id-ID"),
+    studentName: nama,
+    studentClass: kelas,
+    category: kategori,
+    title: judulFitur,
+    score: "-",
+    lockdownStatus: "Sedang Login"
+  };
+
+  fetch(URL_SCRIPT_LOG, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  }).catch(() => console.warn("Gagal mengirim log aktivitas."));
+}
+        
         <!-- Navigasi 6 Tab Utama -->
         <nav class="mt-5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" aria-label="Navigasi Utama">
           <button onclick="window.switchTab('home')" id="nav-home" class="nav-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-pesantren-900 shadow-md transition-all">
@@ -4831,6 +4870,15 @@ function exitFullscreen() {
       // =========================================================================
       // 7. NAVIGASI TAB, SEMESTER, PERTEMUAN & MODE GURU (DENGAN EXAM LOCKDOWN)
       // =========================================================================
+      const PetaHalaman = {
+  "home": ["Halaman Utama", "Membuka Beranda"],
+  "perangkat": ["Perangkat Pembelajaran", "Membuka Perangkat Pembelajaran"],
+  "kuis": ["Kuis", "Membuka Halaman Kuis"],
+  "sumatif": ["Tes Sumatif", "Membuka Halaman Tes Sumatif"],
+  "rekap": ["Rekap Nilai", "Melihat Rekap Nilai"],
+  "tugas": ["Kirim Tugas", "Membuka Form Kirim Tugas"]
+};
+      
       function switchTab(tab) {
         if (isExamLocked() && examLockConfig.lockPortal && tab !== "sumatif") {
           showToast("🔒 Ujian sedang berlangsung! Selesaikan dan kumpulkan jawaban terlebih dahulu.", "🚨");
@@ -4862,6 +4910,11 @@ function exitFullscreen() {
         if (tab === "rekap") renderRekapTab();
         if (tab === "tugas") renderTugasTab();
       }
+
+      if (PetaHalaman[tab]) {
+    kirimLogAktivitas(PetaHalaman[tab][0], PetaHalaman[tab][1]);
+  }
+}
 
       function jumpToSemesterPerangkat(sem) {
         if (isExamLocked() && examLockConfig.lockPortal) {
@@ -5519,10 +5572,14 @@ const lkpdVars = getLkpdVariantProblems(m);
       }
 
       async function saveLkpdField(meetingId, field, value) {
-        const key = `lkpd_xii_p${meetingId}_${field}`;
-        cachedEdits[key] = value;
-        await dbPut("edits", { key, value });
-      }
+  const key = `lkpd_xii_p${meetingId}_${field}`;
+  cachedEdits[key] = value;
+  await dbPut("edits", { key, value });
+
+  // Simpan nama & kelas ke localStorage agar terbaca di log aktivitas
+  if (field === "student" && value.trim()) localStorage.setItem("studentName", value.trim());
+  if (field === "class" && value.trim()) localStorage.setItem("studentClass", value.trim());
+}
 
       function convertMathTextToLatex(text) {
   if (!text) return "";
@@ -5568,35 +5625,43 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
       }
 
       function renderPerangkatViewer() {
-        const container = document.getElementById("perangkat-doc-container");
-        if (!container) return;
-        const m = MEETINGS_XII.find(x => x.id === state.meetingId) || MEETINGS_XII[0];
-        const key = getDocStorageKey();
+  const container = document.getElementById("perangkat-doc-container");
+  if (!container) return;
+  const m = MEETINGS_XII.find(x => x.id === state.meetingId) || MEETINGS_XII[0];
+  const key = getDocStorageKey();
 
-        if (cachedEdits[key]) {
-          container.innerHTML = cachedEdits[key];
-        } else {
-          container.innerHTML = generateDefaultDocHTML(state.docSubTab, m);
-        }
+  if (cachedEdits[key]) {
+    container.innerHTML = cachedEdits[key];
+  } else {
+    container.innerHTML = generateDefaultDocHTML(state.docSubTab, m);
+  }
 
-        if (state.docEditMode) {
-          container.contentEditable = "true";
-          container.classList.add("editable-highlight");
-        } else {
-          container.contentEditable = "false";
-          container.classList.remove("editable-highlight");
-        }
+  if (state.docEditMode) {
+    container.contentEditable = "true";
+    container.classList.add("editable-highlight");
+  } else {
+    container.contentEditable = "false";
+    container.classList.remove("editable-highlight");
+  }
 
-        const scope = state.docSubTab === "promes"
-          ? `Promes Semester ${state.semester === "ganjil" ? "Ganjil" : "Genap"}`
-          : `Pertemuan ${m.id} (${m.babTitle})`;
-        renderAttachmentsForScope(scope, "attachments-perangkat");
-        renderMathSafely(container);
+  const scope = state.docSubTab === "promes"
+    ? `Promes Semester ${state.semester === "ganjil" ? "Ganjil" : "Genap"}`
+    : `Pertemuan ${m.id} (${m.babTitle})`;
+  renderAttachmentsForScope(scope, "attachments-perangkat");
+  renderMathSafely(container);
 
-        if (state.docSubTab === "bahan" && m.bab === 1) {
-          setTimeout(() => renderTransformLabCanvas(), 40);
-        }
-      }
+  if (state.docSubTab === "bahan" && m.bab === 1) {
+    setTimeout(() => renderTransformLabCanvas(), 40);
+  }
+
+  const PetaSubTab = {
+    "promes": `Membuka Promes (${state.semester === "ganjil" ? "Ganjil" : "Genap"})`,
+    "modul": `Membuka Modul Ajar - Pertemuan ${m.id}`,
+    "bahan": `Membuka Bahan Ajar - Pertemuan ${m.id}`,
+    "lkpd": `Membuka LKPD - Pertemuan ${m.id}`
+  };
+  kirimLogAktivitas("Perangkat Pembelajaran", PetaSubTab[state.docSubTab] || `Membuka ${state.docSubTab}`);
+}
 
       async function toggleDocEditMode() {
         const container = document.getElementById("perangkat-doc-container");
@@ -8030,8 +8095,6 @@ function catatPelanggaran() {
 ).trim();
   
 kirimPelanggaranKeSheet(namaSiswaKirim, fiturTerakhirDibuka, jumlahPelanggaranTab);
-kirimStatusLoginKeSheet(namaSiswaLogin, "Sedang Login");
-  kirimStatusLoginKeSheet(namaSiswaAktif, "Sudah Logout");
   
   buatAtauTampilkanOverlay();
 }
@@ -8058,39 +8121,6 @@ document.addEventListener("click", (e) => {
     
     // === KIRIM LAPORAN PELANGGARAN KE GOOGLE SPREADSHEET ===
  const URL_SPREADSHEET = "https://script.google.com/macros/s/AKfycbxk6J9LXSIRxguC_JIsBj1KRsU3Up5u-hFQhZxXZb6Wb6RQ7Fv_RvViY3PjLD2Zy_rKFQ/exec";
-const URL_SPREADSHEET_LOGIN = "https://script.google.com/macros/s/AKfycbzRNdGfW9NI4yAt4WmXotdxSpoECRovKJErwzbT8_aDS5bNeMTK6OuzLFX0AXWRveT1/exec";
-
-function kirimStatusLoginKeSheet(namaSiswa, status) {
-  if (!URL_SPREADSHEET_LOGIN || URL_SPREADSHEET_LOGIN.includes("TEMPEL_URL")) return;
-
-  const waktuSekarang = new Date().toLocaleString("id-ID", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit"
-  });
-
-  const payload = JSON.stringify({
-    waktu: waktuSekarang,
-    nama: namaSiswa || "Tanpa Nama",
-    status: status
-  });
-
-  const blob = new Blob([payload], { type: "text/plain;charset=utf-8" });
-  if (navigator.sendBeacon) {
-    navigator.sendBeacon(URL_SPREADSHEET_LOGIN, blob);
-  } else {
-    fetch(URL_SPREADSHEET_LOGIN, {
-      method: "POST",
-      mode: "no-cors",
-      keepalive: true,
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: payload
-    }).catch((err) => console.error("Gagal kirim status login:", err));
-  }
-}
     
     function kirimPelanggaranKeSheet(namaSiswa, judulTab, jumlah) {
   if (!URL_SPREADSHEET) return;
@@ -8155,7 +8185,7 @@ document.addEventListener("visibilitychange", () => {
     catatPelanggaran();
   }
 });
-
+    
     // === SISTEM LOGIN SISWA (NAMA BEBAS + PASSWORD KHUSUS KELAS) ===
 const PASSWORD_KELAS = "MTK12AB"; // <-- Ganti dengan password/token khusus Anda
 const LOGIN_STORAGE_KEY = "sesi_login_siswa";
@@ -8294,13 +8324,6 @@ if (document.readyState === "loading") {
 } else {
   inisialisasiLogin();
 }
-
-    window.addEventListener("pagehide", () => {
-  const namaAktifSekarang = (typeof namaAktif !== "undefined" && namaAktif) ? namaAktif : "";
-  if (namaAktifSekarang) {
-    kirimStatusLoginKeSheet(namaAktifSekarang, "Sudah Logout (Tutup Tab)");
-  }
-});
     
   </script>
 </body>
