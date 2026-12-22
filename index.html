@@ -4839,42 +4839,45 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4vzHmEJoeJNW5
   };
       
 function kirimLogAktivitas(category, title, lockdownStatus = "Sedang Login") {
-  const savedName = currentStudent.name || localStorage.getItem("studentName") || "Belum Login";
-  const savedClass = currentStudent.class || localStorage.getItem("studentClass") || "-";
+  const savedName = (typeof currentStudent !== "undefined" && currentStudent.name)
+    ? currentStudent.name
+    : (localStorage.getItem("studentName") || "Belum Login");
+  const savedClass = (typeof currentStudent !== "undefined" && currentStudent.class)
+    ? currentStudent.class
+    : (localStorage.getItem("studentClass") || "-");
 
-  const payload = {
+  const payload = JSON.stringify({
     date: new Date().toLocaleString("id-ID"),
     studentName: savedName,
     studentClass: savedClass,
     category: category,
     title: title,
     lockdownStatus: lockdownStatus
-  };
+  });
+
+  // Gunakan sendBeacon agar data tetap terkirim meskipun tab langsung ditutup
+  if (navigator.sendBeacon && (lockdownStatus.includes("Logout") || lockdownStatus.includes("Keluar"))) {
+    const blob = new Blob([payload], { type: "text/plain;charset=utf-8" });
+    navigator.sendBeacon(APPS_SCRIPT_URL, blob);
+    return;
+  }
 
   fetch(APPS_SCRIPT_URL, {
     method: "POST",
     mode: "no-cors",
+    keepalive: true,
     headers: {
       "Content-Type": "text/plain;charset=utf-8"
     },
-    body: JSON.stringify(payload)
+    body: payload
   })
   .then(() => {
-    console.log("Log aktivitas terkirim:", savedName, savedClass, title);
+    console.log("Log aktivitas terkirim:", savedName, savedClass, title, lockdownStatus);
   })
   .catch((err) => {
     console.error("Gagal kirim log aktivitas:", err);
   });
 }
-      
-      const PetaHalaman = {
-  "home": ["Halaman Utama", "Membuka Beranda"],
-  "perangkat": ["Perangkat Pembelajaran", "Membuka Perangkat Pembelajaran"],
-  "kuis": ["Kuis", "Membuka Halaman Kuis"],
-  "sumatif": ["Tes Sumatif", "Membuka Halaman Tes Sumatif"],
-  "rekap": ["Rekap Nilai", "Melihat Rekap Nilai"],
-  "tugas": ["Kirim Tugas", "Membuka Form Kirim Tugas"]
-};
       
       function switchTab(tab) {
         if (isExamLocked() && examLockConfig.lockPortal && tab !== "sumatif") {
@@ -8340,11 +8343,11 @@ window.prosesLoginSiswa = function () {
   }
 };
 
-// === 1. STATUS "SUDAH LOGOUT" SAAT KLIK TOMBOL LOGOUT ===
+// === 1. SAAT KLIK TOMBOL LOGOUT ===
 window.logoutSiswa = function () {
-  // Kirim log SEBELUM data siswa dihapus dari localStorage
+  // Isi parameter ke-3 dengan "Sudah Logout" (SEBELUM localStorage dihapus)
   if (typeof window.kirimLogAktivitas === "function") {
-    window.kirimLogAktivitas("Halaman Utama", "Sudah Logout");
+    window.kirimLogAktivitas("Halaman Utama", "Klik Tombol Logout", "Sudah Logout");
   }
 
   localStorage.removeItem(LOGIN_STORAGE_KEY);
@@ -8356,29 +8359,28 @@ window.logoutSiswa = function () {
   tampilkanLayarLogin();
 };
 
-// === 2. STATUS "SUDAH LOGOUT / KELUAR TAB" SAAT MENUTUP TAB ATAU BROWSER ===
+// === 2. SAAT MENUTUP TAB ATAU KELUAR DARI WEBSITE ===
 let logKeluarSudahTerkirim = false;
 
 function kirimLogKeluarOtomatis() {
   if (logKeluarSudahTerkirim) return;
   const namaAktif = getSiswaAktif();
-  if (!namaAktif) return; // Jangan kirim jika siswa memang belum login
+  if (!namaAktif) return; // Abaikan jika memang belum login
 
   logKeluarSudahTerkirim = true;
 
   if (typeof window.kirimLogAktivitas === "function") {
-    window.kirimLogAktivitas("Halaman Utama", "Sudah Logout / Keluar Tab");
+    window.kirimLogAktivitas("Halaman Utama", "Menutup Tab / Keluar Website", "Sudah Logout");
   }
 }
 
-// pagehide lebih andal dibanding beforeunload, terutama di browser HP (Android/iOS)
 window.addEventListener("pagehide", kirimLogKeluarOtomatis);
 window.addEventListener("beforeunload", kirimLogKeluarOtomatis);
 
-// Reset penanda jika halaman kembali aktif dari cache browser
 window.addEventListener("pageshow", () => {
   logKeluarSudahTerkirim = false;
 });
+    
 function jalankanLoginAman() {
   try {
     if (!document.body) return;
