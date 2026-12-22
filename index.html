@@ -8341,12 +8341,19 @@ window.prosesLoginSiswa = function () {
 };
 
 window.logoutSiswa = function () {
+  // 1. Kirim log aktivitas SEBELUM data siswa dihapus
+  if (typeof window.kirimLogAktivitas === "function") {
+    window.kirimLogAktivitas("Halaman Utama", "Logout");
+  }
+
+  // 2. Baru hapus sesi siswa
   localStorage.removeItem(LOGIN_STORAGE_KEY);
   localStorage.removeItem(KELAS_STORAGE_KEY);
   localStorage.removeItem("studentName");
   localStorage.removeItem("studentClass");
   window.currentStudent = { name: "", class: "" };
 
+  // 3. Tampilkan kembali layar login
   tampilkanLayarLogin();
 };
 
