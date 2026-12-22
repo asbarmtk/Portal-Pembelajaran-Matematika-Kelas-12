@@ -8030,6 +8030,8 @@ function catatPelanggaran() {
 ).trim();
   
 kirimPelanggaranKeSheet(namaSiswaKirim, fiturTerakhirDibuka, jumlahPelanggaranTab);
+kirimStatusLoginKeSheet(namaSiswaLogin, "Sedang Login");
+  kirimStatusLoginKeSheet(namaSiswaAktif, "Sudah Logout");
   
   buatAtauTampilkanOverlay();
 }
@@ -8056,7 +8058,40 @@ document.addEventListener("click", (e) => {
     
     // === KIRIM LAPORAN PELANGGARAN KE GOOGLE SPREADSHEET ===
  const URL_SPREADSHEET = "https://script.google.com/macros/s/AKfycbxk6J9LXSIRxguC_JIsBj1KRsU3Up5u-hFQhZxXZb6Wb6RQ7Fv_RvViY3PjLD2Zy_rKFQ/exec";
+const URL_SPREADSHEET_LOGIN = "https://script.google.com/macros/s/AKfycbzRNdGfW9NI4yAt4WmXotdxSpoECRovKJErwzbT8_aDS5bNeMTK6OuzLFX0AXWRveT1/exec";
 
+function kirimStatusLoginKeSheet(namaSiswa, status) {
+  if (!URL_SPREADSHEET_LOGIN || URL_SPREADSHEET_LOGIN.includes("TEMPEL_URL")) return;
+
+  const waktuSekarang = new Date().toLocaleString("id-ID", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit"
+  });
+
+  const payload = JSON.stringify({
+    waktu: waktuSekarang,
+    nama: namaSiswa || "Tanpa Nama",
+    status: status
+  });
+
+  const blob = new Blob([payload], { type: "text/plain;charset=utf-8" });
+  if (navigator.sendBeacon) {
+    navigator.sendBeacon(URL_SPREADSHEET_LOGIN, blob);
+  } else {
+    fetch(URL_SPREADSHEET_LOGIN, {
+      method: "POST",
+      mode: "no-cors",
+      keepalive: true,
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: payload
+    }).catch((err) => console.error("Gagal kirim status login:", err));
+  }
+}
+    
     function kirimPelanggaranKeSheet(namaSiswa, judulTab, jumlah) {
   if (!URL_SPREADSHEET) return;
 
@@ -8259,6 +8294,13 @@ if (document.readyState === "loading") {
 } else {
   inisialisasiLogin();
 }
+
+    window.addEventListener("pagehide", () => {
+  const namaAktifSekarang = (typeof namaAktif !== "undefined" && namaAktif) ? namaAktif : "";
+  if (namaAktifSekarang) {
+    kirimStatusLoginKeSheet(namaAktifSekarang, "Sudah Logout (Tutup Tab)");
+  }
+});
     
   </script>
 </body>
