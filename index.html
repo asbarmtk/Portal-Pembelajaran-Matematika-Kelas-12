@@ -4838,17 +4838,16 @@ let lastLogTime = 0;
 function kirimLogAktivitas(kategori, judulFitur = "-") {
   const sekarang = Date.now();
   const logKey = `${kategori}|${judulFitur}`;
-
   if (logKey === lastLogKey && sekarang - lastLogTime < 5000) return;
   lastLogKey = logKey;
   lastLogTime = sekarang;
 
   const nama = document.getElementById("tka-student-name")?.value?.trim()
-               || localStorage.getItem("studentName")
-               || "Tamu / Belum Login";
+    || localStorage.getItem("studentName")
+    || "Tamu / Belum Login";
   const kelas = document.getElementById("tka-student-class")?.value
-                || localStorage.getItem("studentClass")
-                || "-";
+    || localStorage.getItem("studentClass")
+    || "-";
 
   const payload = {
     action: "aktivitas",
@@ -4864,9 +4863,11 @@ function kirimLogAktivitas(kategori, judulFitur = "-") {
   fetch(URL_SCRIPT_LOG, {
     method: "POST",
     mode: "no-cors",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload)
-  }).catch(() => console.warn("Gagal mengirim log aktivitas."));
+  })
+  .then(() => console.log("Log dikirim:", payload))
+  .catch((err) => console.warn("Gagal mengirim log aktivitas:", err));
 }
       
       const PetaHalaman = {
