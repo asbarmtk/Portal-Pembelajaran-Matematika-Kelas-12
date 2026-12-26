@@ -8182,14 +8182,14 @@ if (jumlahPelanggaranTab >= BATAS_PELANGGARAN) {
   if (document.readyState !== "loading") buatAtauTampilkanOverlay();
 }
 
-// Status jeda sementara untuk upload file / buka Google Drive
+// Status jeda sementara untuk upload file / buka Google Drive / refresh di luar ujian
 window.abaikanPelanggaranSampai = 0;
 
 function jedaDeteksiPelanggaran(detik = 60) {
   window.abaikanPelanggaranSampai = Date.now() + detik * 1000;
 }
 
-// Fungsi cek apakah siswa sedang benar-benar berada di tab ujian (Kuis / Tes Sumatif)
+// Fungsi cek apakah siswa sedang berada di tab ujian (Kuis / Tes Sumatif)
 function sedangUjianAktif() {
   const tabKuis = document.getElementById("tab-kuis");
   const tabSumatif = document.getElementById("tab-sumatif");
@@ -8200,29 +8200,34 @@ function sedangUjianAktif() {
   return kuisTerbuka || sumatifTerbuka;
 }
 
-// Deteksi saat siswa berpindah tab atau minimize browser
+// 1. Penanda saat halaman akan di-refresh / ditutup
+window.addEventListener("beforeunload", () => {
+  // Jika refresh dilakukan DI LUAR tab ujian (Kuis / Sumatif),
+  // beri jeda 10 detik agar visibilitychange tidak mencatatnya sebagai pelanggaran
+  if (!sedangUjianAktif()) {
+    jedaDeteksiPelanggaran(10);
+  }
+});
+
+// 2. Deteksi saat siswa berpindah tab atau minimize browser
 document.addEventListener("visibilitychange", () => {
-  // 1. Jangan hitung pelanggaran jika siswa belum login
+  // Jangan hitung pelanggaran jika siswa belum login
   if (typeof getSiswaAktif === "function" && !getSiswaAktif()) {
     return;
   }
 
-  // 2. Jangan hitung pelanggaran jika TIDAK sedang membuka tab Kuis atau Tes Sumatif
-  //    (Jadi saat di tab Tugas, Materi, Rekap, atau saat refresh di luar ujian -> AMAN)
-  if (!sedangUjianAktif()) {
-    return;
-  }
-
-  // 3. Jangan hitung pelanggaran jika sedang dalam masa jeda (pilih file / cek Google Drive)
+  // Jangan hitung pelanggaran jika sedang dalam masa jeda:
+  // (refresh di luar ujian, pilih file tugas, atau buka Google Drive)
   if (Date.now() < window.abaikanPelanggaranSampai) {
     return;
   }
 
+  // Selain pengecualian di atas, pindah tab/keluar web DI MANA PUN tetap dicatat
   if (document.hidden) {
     catatPelanggaran();
   }
-}); 
-    </script>
+});
+  </script>
   <script>
 // === SISTEM LOGIN SISWA (NAMA BEBAS + KELAS + PASSWORD KHUSUS KELAS) ===
 const PASSWORD_KELAS = "MTK12AB"; // <-- Ganti dengan password/token khusus Anda
