@@ -5600,7 +5600,7 @@ const lkpdVars = getLkpdVariantProblems(m);
   s = s.replace(/\(([^()]+)\)\s*\/\s*\(([^()]+)\)/g, "\\frac{$1}{$2}");
   s = s.replace(/\(([^()]+)\)\s*\/\s*([a-zA-Z0-9^]+)/g, "\\frac{$1}{$2}");
   s = s.replace(/([a-zA-Z0-9^]+)\s*\/\s*\(([^()]+)\)/g, "\\frac{$1}{$2}");
-  s = s.replace(/([a-zA-Z0-9]+)\s*\/\s*([a-zA-Z0-9]+)/g, "\\frac{$1}{$2}");
+  s = s.replace(/([a-zA-Z0-9()!]+)\s*\/\s*([a-zA-Z0-9()!]+)/g, '\\frac{$1}{$2}');
 
   // 2. Pangkat otomatis: x^(2n+1) atau x^2
   s = s.replace(/\^\(([^()]+)\)/g, "^{$1}");
