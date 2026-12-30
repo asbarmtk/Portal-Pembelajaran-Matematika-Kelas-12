@@ -8314,10 +8314,15 @@ window.addEventListener("resize", () => {
   </script>
   <script>
     
-// === SISTEM LOGIN SISWA (NAMA BEBAS + KELAS + PASSWORD KHUSUS KELAS) ===
+// === SISTEM LOGIN SISWA + PROTEKSI FULLSCREEN ===
 const PASSWORD_KELAS = "MTK12AB"; // <-- Ganti dengan password/token khusus Anda
 const LOGIN_STORAGE_KEY = "sesi_login_siswa";
 const KELAS_STORAGE_KEY = "sesi_kelas_siswa";
+
+// Pengaturan pelanggaran Fullscreen saat siswa sudah login
+let loginViolations = 0;
+let lastLoginViolationAt = 0;
+const MAX_LOGIN_VIOLATIONS = 3;
 
 function getSiswaAktif() {
   return localStorage.getItem(LOGIN_STORAGE_KEY);
@@ -8326,6 +8331,105 @@ function getSiswaAktif() {
 function getKelasAktif() {
   return localStorage.getItem(KELAS_STORAGE_KEY) || localStorage.getItem("studentClass") || "";
 }
+
+function aktifkanFullscreenAman() {
+  const el = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) return;
+  if (el.requestFullscreen) {
+    el.requestFullscreen().catch(() => {});
+  } else if (el.webkitRequestFullscreen) {
+    el.webkitRequestFullscreen();
+  }
+}
+
+function keluarFullscreenAman() {
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) return;
+  if (document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  } else if (document.webkitExitFullscreen) {
+    document.webkitExitFullscreen();
+  }
+}
+
+function catatPelanggaranLoginFullscreen(pesanAlasan) {
+  // Jika sedang dalam mode ujian terkunci, serahkan ke sistem pelanggaran ujian bawaan
+  if (typeof isExamLocked === "function" && isExamLocked()) {
+    if (typeof triggerExamViolation === "function") {
+      triggerExamViolation(pesanAlasan);
+    }
+    return;
+  }
+
+  // Abaikan jika siswa belum login
+  if (!getSiswaAktif()) return;
+
+  const now = Date.now();
+  // Debounce 1.2 detik agar Esc + fullscreenchange tidak terhitung ganda
+  if (now - lastLoginViolationAt < 1200) return;
+  lastLoginViolationAt = now;
+
+  loginViolations += 1;
+
+  if (typeof playViolationBeep === "function") {
+    playViolationBeep();
+  }
+
+  if (typeof window.kirimLogAktivitas === "function") {
+    window.kirimLogAktivitas(
+      "Pelanggaran Fullscreen",
+      pesanAlasan,
+      `Pelanggaran ke-${loginViolations}/${MAX_LOGIN_VIOLATIONS}`
+    );
+  }
+
+  // Tampilkan modal peringatan yang sudah ada di HTML
+  const vModal = document.getElementById("exam-violation-modal");
+  const descEl = document.getElementById("exam-violation-desc");
+  const countEl = document.getElementById("exam-violation-counter-text");
+
+  if (vModal) {
+    if (descEl) descEl.textContent = pesanAlasan;
+    if (countEl) countEl.textContent = `${loginViolations} / ${MAX_LOGIN_VIOLATIONS}`;
+    vModal.classList.remove("hidden");
+    vModal.classList.add("flex");
+  } else {
+    alert(`⚠️ PERINGATAN (${loginViolations}/${MAX_LOGIN_VIOLATIONS})\n${pesanAlasan}`);
+    aktifkanFullscreenAman();
+  }
+}
+
+// Pastikan tombol "Kembali" di modal pelanggaran langsung mengaktifkan fullscreen lagi
+const origAck = window.acknowledgeExamViolation;
+window.acknowledgeExamViolation = function () {
+  if (typeof origAck === "function") origAck();
+  const vModal = document.getElementById("exam-violation-modal");
+  if (vModal) {
+    vModal.classList.add("hidden");
+    vModal.classList.remove("flex");
+  }
+  aktifkanFullscreenAman();
+};
+
+// Deteksi tombol Escape (Esc) saat siswa sudah login
+document.addEventListener("keydown", (e) => {
+  if (!getSiswaAktif()) return;
+  if (e.key === "Escape" || e.keyCode === 27) {
+    e.preventDefault();
+    catatPelanggaranLoginFullscreen(
+      "Terdeteksi menekan tombol Escape (Esc) untuk keluar dari mode Fullscreen!"
+    );
+  }
+});
+
+// Deteksi keluar dari Fullscreen saat siswa sudah login
+document.addEventListener("fullscreenchange", () => {
+  const isNowFullscreen = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  if (!isNowFullscreen && getSiswaAktif()) {
+    catatPelanggaranLoginFullscreen(
+      "Anda keluar dari mode Layar Penuh (Fullscreen) saat sesi belajar aktif!"
+    );
+  }
+});
 
 function tampilkanTombolLogout(namaSiswa, kelasSiswa = "") {
   let badge = document.getElementById("badgeLoginSiswa");
@@ -8457,6 +8561,7 @@ window.prosesLoginSiswa = function () {
     return;
   }
 
+  loginViolations = 0;
   localStorage.setItem(LOGIN_STORAGE_KEY, nama);
   localStorage.setItem(KELAS_STORAGE_KEY, kelas);
   localStorage.setItem("studentName", nama);
@@ -8468,24 +8573,29 @@ window.prosesLoginSiswa = function () {
   if (loginOverlay) loginOverlay.style.display = "none";
   tampilkanTombolLogout(nama, kelas);
 
+  // Langsung aktifkan mode Fullscreen saat siswa berhasil klik Masuk
+  aktifkanFullscreenAman();
+
   if (typeof window.kirimLogAktivitas === "function") {
-    window.kirimLogAktivitas("Halaman Utama", "Baru Login");
+    window.kirimLogAktivitas("Halaman Utama", "Baru Login & Fullscreen Aktif");
   }
 };
 
 // === 1. SAAT KLIK TOMBOL LOGOUT ===
 window.logoutSiswa = function () {
-  // Isi parameter ke-3 dengan "Sudah Logout" (SEBELUM localStorage dihapus)
   if (typeof window.kirimLogAktivitas === "function") {
     window.kirimLogAktivitas("Halaman Utama", "Klik Tombol Logout", "Sudah Logout");
   }
 
+  // Hapus sesi DULU sebelum keluar fullscreen agar tidak dianggap pelanggaran
   localStorage.removeItem(LOGIN_STORAGE_KEY);
   localStorage.removeItem(KELAS_STORAGE_KEY);
   localStorage.removeItem("studentName");
   localStorage.removeItem("studentClass");
   window.currentStudent = { name: "", class: "" };
+  loginViolations = 0;
 
+  keluarFullscreenAman();
   tampilkanLayarLogin();
 };
 
@@ -8495,7 +8605,7 @@ let logKeluarSudahTerkirim = false;
 function kirimLogKeluarOtomatis() {
   if (logKeluarSudahTerkirim) return;
   const namaAktif = getSiswaAktif();
-  if (!namaAktif) return; // Abaikan jika memang belum login
+  if (!namaAktif) return;
 
   logKeluarSudahTerkirim = true;
 
@@ -8510,7 +8620,7 @@ window.addEventListener("beforeunload", kirimLogKeluarOtomatis);
 window.addEventListener("pageshow", () => {
   logKeluarSudahTerkirim = false;
 });
-    
+
 function jalankanLoginAman() {
   try {
     if (!document.body) return;
