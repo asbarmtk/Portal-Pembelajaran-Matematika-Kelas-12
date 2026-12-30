@@ -227,6 +227,13 @@
         page-break-inside: avoid !important;
         break-inside: avoid !important;
       }
+      html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
     }
   </style>
 </head>
@@ -6529,6 +6536,33 @@ function normalizeName(name) {
   return name.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+function aktifkanFullscreen() {
+  const elem = document.documentElement;
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    if (elem.requestFullscreen) {
+      elem.requestFullscreen().catch(() => {});
+    } else if (elem.webkitRequestFullscreen) {
+      elem.webkitRequestFullscreen();
+    } else if (elem.msRequestFullscreen) {
+      elem.msRequestFullscreen();
+    }
+  }
+}
+
+function keluarFullscreen() {
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    if (document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+  }
+}
+      
+document.addEventListener("click", function autoFull() {
+  aktifkanFullscreen();
+}, { once: true });
+      
 async function startSumatifSession() {
   const nameInput = document.getElementById("tka-student-name");
   const rawName = (nameInput && nameInput.value.trim()) || "";
