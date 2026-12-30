@@ -4744,9 +4744,10 @@ function enterFullscreen() {
 }
 
 function exitFullscreen() {
-  if (document.fullscreenElement) {
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    sedangMeninggalkanFullscreenOlehSistem = true;
     if (document.exitFullscreen) {
-      document.exitFullscreen();
+      document.exitFullscreen().catch(() => {});
     } else if (document.webkitExitFullscreen) {
       document.webkitExitFullscreen();
     }
@@ -6459,12 +6460,40 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
         }
       });
 
-      document.addEventListener("fullscreenchange", () => {
-        if (isExamLocked() && examLockConfig.fullscreenAndAntiCopy && !document.fullscreenElement) {
-          triggerExamViolation("Anda keluar dari mode Layar Penuh (Fullscreen). Harap klik kembali ke lembar ujian untuk melanjutkan dalam mode layar penuh.");
-        }
-      });
-        
+      // Penanda agar tidak double-count saat menutup modal/keluar otomatis oleh sistem
+let sedangMeninggalkanFullscreenOlehSistem = false;
+
+function handleFullscreenExit() {
+  const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
+
+  // Jika keluar dari fullscreen bukan karena sistem (berarti siswa tekan X atau Esc)
+  if (!isFullscreen && !sedangMeninggalkanFullscreenOlehSistem) {
+    // 1. Jika sedang dalam Tes Sumatif, hitung sebagai pelanggaran ujian
+    if (isExamLocked() && examLockConfig.fullscreenAndAntiCopy) {
+      triggerExamViolation(
+        "Anda keluar dari mode Layar Penuh (Fullscreen) menggunakan tombol Silang (X) atau Esc. Harap kembali ke lembar ujian!"
+      );
+    } else if (typeof currentStudent !== "undefined" && currentStudent.name) {
+      // 2. Jika sudah login tapi belum mulai sumatif, tetap catat pelanggaran ke log/toast
+      if (typeof kirimLogAktivitas === "function") {
+        kirimLogAktivitas(
+          "Pelanggaran Fullscreen",
+          "Keluar dari mode Fullscreen (Tombol X / Esc)",
+          "Pelanggaran Terdeteksi"
+        );
+      }
+      if (typeof showToast === "function") {
+        showToast("🚨 Pelanggaran! Dilarang keluar dari mode Layar Penuh (X / Esc).", "⚠️");
+      }
+    }
+  }
+  sedangMeninggalkanFullscreenOlehSistem = false;
+}
+
+// Pasang listener untuk Chrome/Edge/Firefox dan Safari
+document.addEventListener("fullscreenchange", handleFullscreenExit);
+document.addEventListener("webkitfullscreenchange", handleFullscreenExit);   
+      
       function populateSumatifPackageSelect() {
         const sel = document.getElementById("sel-sumatif-package");
         if (!sel) return;
