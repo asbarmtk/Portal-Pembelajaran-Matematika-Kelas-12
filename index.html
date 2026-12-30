@@ -6559,10 +6559,6 @@ function keluarFullscreen() {
   }
 }
       
-document.addEventListener("click", function autoFull() {
-  aktifkanFullscreen();
-}, { once: true });
-      
 async function startSumatifSession() {
   const nameInput = document.getElementById("tka-student-name");
   const rawName = (nameInput && nameInput.value.trim()) || "";
@@ -8352,63 +8348,27 @@ function keluarFullscreenAman() {
 }
 
 function catatPelanggaranLoginFullscreen(pesanAlasan) {
-  // Jika sedang dalam mode ujian terkunci, serahkan ke sistem pelanggaran ujian bawaan
-  if (typeof isExamLocked === "function" && isExamLocked()) {
-    if (typeof triggerExamViolation === "function") {
-      triggerExamViolation(pesanAlasan);
-    }
-    return;
-  }
-
-  // Abaikan jika siswa belum login
-  if (!getSiswaAktif()) return;
+  // Abaikan jika siswa belum login (atau jika sedang login sebagai Guru)
+  if (!getSiswaAktif() || getKelasAktif() === "Guru") return;
 
   const now = Date.now();
-  // Debounce 1.2 detik agar Esc + fullscreenchange tidak terhitung ganda
+  // Debounce 1.2 detik agar tekan Esc + fullscreenchange tidak terhitung 2 kali
   if (now - lastLoginViolationAt < 1200) return;
   lastLoginViolationAt = now;
 
-  loginViolations += 1;
-
-  if (typeof playViolationBeep === "function") {
-    playViolationBeep();
-  }
-
-  if (typeof window.kirimLogAktivitas === "function") {
-    window.kirimLogAktivitas(
-      "Pelanggaran Fullscreen",
-      pesanAlasan,
-      `Pelanggaran ke-${loginViolations}/${MAX_LOGIN_VIOLATIONS}`
-    );
-  }
-
-  // Tampilkan modal peringatan yang sudah ada di HTML
-  const vModal = document.getElementById("exam-violation-modal");
-  const descEl = document.getElementById("exam-violation-desc");
-  const countEl = document.getElementById("exam-violation-counter-text");
-
-  if (vModal) {
-    if (descEl) descEl.textContent = pesanAlasan;
-    if (countEl) countEl.textContent = `${loginViolations} / ${MAX_LOGIN_VIOLATIONS}`;
-    vModal.classList.remove("hidden");
-    vModal.classList.add("flex");
+  // Langsung gunakan mekanisme & penghitung pelanggaran yang sama dengan Pindah Tab
+  if (typeof triggerExamViolation === "function") {
+    triggerExamViolation(pesanAlasan);
   } else {
-    alert(`⚠️ PERINGATAN (${loginViolations}/${MAX_LOGIN_VIOLATIONS})\n${pesanAlasan}`);
+    // Fallback jika fungsi triggerExamViolation belum dimuat
+    if (typeof window.kirimLogAktivitas === "function") {
+      window.kirimLogAktivitas("Pelanggaran", pesanAlasan, "Pindah Tab / Keluar Fullscreen");
+    }
+    if (typeof playViolationBeep === "function") playViolationBeep();
+    alert(`⚠️ PERINGATAN!\n${pesanAlasan}`);
     aktifkanFullscreenAman();
   }
 }
-
-// Pastikan tombol "Kembali" di modal pelanggaran langsung mengaktifkan fullscreen lagi
-const origAck = window.acknowledgeExamViolation;
-window.acknowledgeExamViolation = function () {
-  if (typeof origAck === "function") origAck();
-  const vModal = document.getElementById("exam-violation-modal");
-  if (vModal) {
-    vModal.classList.add("hidden");
-    vModal.classList.remove("flex");
-  }
-  aktifkanFullscreenAman();
-};
 
 // Deteksi tombol Escape (Esc) saat siswa sudah login
 document.addEventListener("keydown", (e) => {
@@ -8421,12 +8381,23 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// Deteksi tombol Escape (Esc) saat siswa sudah login
+document.addEventListener("keydown", (e) => {
+  if (!getSiswaAktif() || getKelasAktif() === "Guru") return;
+  if (e.key === "Escape" || e.keyCode === 27) {
+    e.preventDefault();
+    catatPelanggaranLoginFullscreen(
+      "Terdeteksi menekan tombol Escape (Esc) / keluar dari layar penuh!"
+    );
+  }
+});
+
 // Deteksi keluar dari Fullscreen saat siswa sudah login
 document.addEventListener("fullscreenchange", () => {
   const isNowFullscreen = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-  if (!isNowFullscreen && getSiswaAktif()) {
+  if (!isNowFullscreen && getSiswaAktif() && getKelasAktif() !== "Guru") {
     catatPelanggaranLoginFullscreen(
-      "Anda keluar dari mode Layar Penuh (Fullscreen) saat sesi belajar aktif!"
+      "Terdeteksi keluar dari mode Layar Penuh (Fullscreen)!"
     );
   }
 });
