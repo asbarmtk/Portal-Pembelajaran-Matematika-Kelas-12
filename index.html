@@ -8296,8 +8296,8 @@ window.resetPelanggaranGuru = function () {
   if (input && input.value === KODE_GURU) {
     jumlahPelanggaranTab = 0;
     localStorage.setItem(STORAGE_KEY, "0");
-    const overlay = document.getElementById("antiCheatOverlay");
-    if (overlay) overlay.style.display = "none";
+    // Tutup overlay & otomatis kembali ke mode Fullscreen
+    window.kembaliKeFullscreen();
   } else {
     alert("Kode guru salah!");
   }
