@@ -8448,11 +8448,6 @@ const PASSWORD_KELAS = "MTK12AB"; // <-- Ganti dengan password/token khusus Anda
 const LOGIN_STORAGE_KEY = "sesi_login_siswa";
 const KELAS_STORAGE_KEY = "sesi_kelas_siswa";
 
-// Pengaturan pelanggaran Fullscreen saat siswa sudah login
-let loginViolations = 0;
-let lastLoginViolationAt = 0;
-const MAX_LOGIN_VIOLATIONS = 3;
-
 function getSiswaAktif() {
   return localStorage.getItem(LOGIN_STORAGE_KEY);
 }
@@ -8480,61 +8475,19 @@ function keluarFullscreenAman() {
   }
 }
 
-function catatPelanggaranLoginFullscreen(pesanAlasan) {
-  // Abaikan jika siswa belum login (atau jika sedang login sebagai Guru)
-  if (!getSiswaAktif() || getKelasAktif() === "Guru") return;
-
-  const now = Date.now();
-  // Debounce 1.2 detik agar tekan Esc + fullscreenchange tidak terhitung 2 kali
-  if (now - lastLoginViolationAt < 1200) return;
-  lastLoginViolationAt = now;
-
-  // Langsung gunakan mekanisme & penghitung pelanggaran yang sama dengan Pindah Tab
-  if (typeof triggerExamViolation === "function") {
-    triggerExamViolation(pesanAlasan);
-  } else {
-    // Fallback jika fungsi triggerExamViolation belum dimuat
-    if (typeof window.kirimLogAktivitas === "function") {
-      window.kirimLogAktivitas("Pelanggaran", pesanAlasan, "Pindah Tab / Keluar Fullscreen");
-    }
-    if (typeof playViolationBeep === "function") playViolationBeep();
-    alert(`⚠️ PERINGATAN!\n${pesanAlasan}`);
-    aktifkanFullscreenAman();
-  }
-}
-
 // Deteksi tombol Escape (Esc) saat siswa sudah login
 document.addEventListener("keydown", (e) => {
   if (!getSiswaAktif() || getKelasAktif() === "Guru") return;
   if (e.key === "Escape" || e.keyCode === 27) {
     e.preventDefault();
-    
-    // Cek apakah sedang dalam Tes Sumatif atau di luar ujian
     if (typeof isExamLocked === "function" && isExamLocked()) {
       triggerExamViolation(
         "Terdeteksi menekan tombol Escape (Esc). Dilarang keluar dari layar penuh selama ujian!"
       );
-    } else {
-      catatPelanggaranLoginFullscreen(
-        "Terdeteksi menekan tombol Escape (Esc) / keluar dari layar penuh!"
-      );
-      tampilkanPeringatanFullscreen(
-        "Anda menekan tombol Escape (Esc). Harap tetap berada di halaman website dalam keadaan Layar Penuh (Fullscreen)."
-      );
     }
   }
 });
-
-// Deteksi keluar dari Fullscreen saat siswa sudah login
-document.addEventListener("fullscreenchange", () => {
-  const isNowFullscreen = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-  if (!isNowFullscreen && getSiswaAktif() && getKelasAktif() !== "Guru") {
-    catatPelanggaranLoginFullscreen(
-      "Terdeteksi keluar dari mode Layar Penuh (Fullscreen)!"
-    );
-  }
-});
-
+    
 function tampilkanTombolLogout(namaSiswa, kelasSiswa = "") {
   let badge = document.getElementById("badgeLoginSiswa");
   if (!badge) {
