@@ -8225,7 +8225,27 @@ function catatPelanggaran(jenisPelanggaran = "Pindah Tab / Kehilangan Fokus") {
     "Tanpa Nama"
   ).trim();
 
-  kirimPelanggaranKeSheet(namaSiswaKirim, fiturTerakhirDibuka, jumlahPelanggaranTab, jenisPelanggaran);
+  // >>> TAMBAHAN: Tambahkan keterangan "Akses Terkunci" saat mencapai pelanggaran ke-2 <<<
+  let statusJenisPelanggaran = jenisPelanggaran;
+  if (jumlahPelanggaranTab >= BATAS_PELANGGARAN) {
+    statusJenisPelanggaran = `${jenisPelanggaran} - Akses Terkunci`;
+  }
+
+  kirimPelanggaranKeSheet(
+    namaSiswaKirim,
+    fiturTerakhirDibuka,
+    jumlahPelanggaranTab,
+    statusJenisPelanggaran
+  );
+
+  // Opsional: jika Anda juga ingin mencatat ke sheet Log Aktivitas utama saat terkunci
+  if (jumlahPelanggaranTab >= BATAS_PELANGGARAN && typeof kirimLogAktivitas === "function") {
+    kirimLogAktivitas(
+      "Pengawas Sistem",
+      `Pelanggaran ke-${jumlahPelanggaranTab}: ${jenisPelanggaran}`,
+      "Akses Terkunci"
+    );
+  }
 
   buatAtauTampilkanOverlay();
 }
