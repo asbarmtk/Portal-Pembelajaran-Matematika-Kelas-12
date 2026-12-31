@@ -8358,6 +8358,44 @@ window.addEventListener("beforeunload", () => {
   }
 });
 
+// Penanda indikasi terakhir sebelum halaman disembunyikan
+let indikasiTerakhir = "Pindah Tab / Minimize";
+let waktuIndikasiTerakhir = 0;
+
+// Deteksi tombol pintas pindah tab / buka tab baru
+document.addEventListener("keydown", (e) => {
+  if (
+    (e.ctrlKey || e.metaKey) &&
+    (e.key === "Tab" || e.key.toLowerCase() === "t" || e.key.toLowerCase() === "n" || /^[1-9]$/.test(e.key))
+  ) {
+    indikasiTerakhir = "Pindah Tab (Shortcut Keyboard)";
+    waktuIndikasiTerakhir = Date.now();
+  }
+  // Tombol Windows + D atau Alt + Tab atau Alt + Space (biasanya minimize)
+  if ((e.metaKey && e.key.toLowerCase() === "d") || (e.altKey && e.key === "Tab")) {
+    indikasiTerakhir = "Minimize / Pindah Aplikasi";
+    waktuIndikasiTerakhir = Date.now();
+  }
+});
+
+// Deteksi arah mouse keluar layar:
+// - Keluar ke arah ATAS (y <= 15) biasanya menuju bar tab browser -> Pindah Tab
+// - Keluar ke arah pojok kanan atas (minimize) atau arah bawah (taskbar) -> Minimize
+document.addEventListener("mouseleave", (e) => {
+  const lebar = window.innerWidth;
+  // Pojok kanan atas (tombol minimize Windows)
+  if (e.clientY <= 15 && e.clientX >= lebar - 160) {
+    indikasiTerakhir = "Minimize Browser";
+    waktuIndikasiTerakhir = Date.now();
+  } else if (e.clientY <= 15) {
+    indikasiTerakhir = "Pindah Tab";
+    waktuIndikasiTerakhir = Date.now();
+  } else if (e.clientY >= window.innerHeight - 15) {
+    indikasiTerakhir = "Minimize / Klik Taskbar";
+    waktuIndikasiTerakhir = Date.now();
+  }
+});
+
 // 2. Deteksi saat siswa berpindah tab atau minimize browser
 let tabBlurTimer = null;
 
@@ -8366,7 +8404,13 @@ document.addEventListener("visibilitychange", () => {
     // Tunggu 1.5 detik untuk memastikan siswa benar-benar pindah tab / minimize
     tabBlurTimer = setTimeout(() => {
       if (document.hidden && bolehCatatPelanggaran()) {
-        catatPelanggaran("Pindah Tab / Minimize"); // <--- Jenis pelanggaran ditambahkan
+        // Jika ada indikasi dalam 3 detik terakhir, pakai indikasi tersebut
+        const jenis =
+          Date.now() - waktuIndikasiTerakhir < 3000
+            ? indikasiTerakhir
+            : "Minimize / Pindah Aplikasi (Lainnya)";
+
+        catatPelanggaran(jenis);
       }
     }, 1500);
   } else {
@@ -8374,11 +8418,11 @@ document.addEventListener("visibilitychange", () => {
     clearTimeout(tabBlurTimer);
   }
 });
-
+    
 // 3. Deteksi saat siswa membuka jendela Google Chrome baru / klik aplikasi lain
 window.addEventListener("blur", () => {
   if (bolehCatatPelanggaran()) {
-    catatPelanggaran("Pindah Jendela / Kehilangan Fokus"); // <--- Jenis pelanggaran ditambahkan
+    catatPelanggaran("membuka jendela Google Chrome baru / klik aplikasi lain"); // <--- Jenis pelanggaran ditambahkan
   }
 });
 
@@ -8396,7 +8440,7 @@ window.addEventListener("resize", () => {
       window.innerHeight < tinggiLayar * 0.80;
 
     if (isSplitScreen && bolehCatatPelanggaran()) {
-      catatPelanggaran("Split-Screen / Resize Jendela"); // <--- Jenis pelanggaran ditambahkan
+      catatPelanggaran("split-screen) / memperkecil jendela browser"); // <--- Jenis pelanggaran ditambahkan
     }
   }, 400);
 });
@@ -8414,7 +8458,7 @@ function cekKeluarFullscreen() {
 
   // Jika tidak lagi fullscreen (dan lolos filter login / jeda / anti double-count), hitung 1 pelanggaran
   if (!isFullscreen && bolehCatatPelanggaran()) {
-    catatPelanggaran("Keluar Fullscreen"); // <--- Jenis pelanggaran ditambahkan
+    catatPelanggaran("Keluar mode Fullscreen"); // <--- Jenis pelanggaran ditambahkan
   }
 }
 
