@@ -8373,6 +8373,26 @@ window.addEventListener("resize", () => {
     }
   }, 400);
 });
+
+    // 5. Deteksi saat siswa keluar dari mode Fullscreen (Esc / tombol X)
+function cekKeluarFullscreen() {
+  const isFullscreen = !!(
+    document.fullscreenElement || document.webkitFullscreenElement
+  );
+
+  // Abaikan jika keluar fullscreen memang perintah sistem (misal: klik Logout / exitFullscreen())
+  if (typeof sedangMeninggalkanFullscreenOlehSistem !== "undefined" && sedangMeninggalkanFullscreenOlehSistem) {
+    return;
+  }
+
+  // Jika tidak lagi fullscreen (dan lolos filter login / jeda / anti double-count), hitung 1 pelanggaran
+  if (!isFullscreen && bolehCatatPelanggaran()) {
+    catatPelanggaran();
+  }
+}
+
+document.addEventListener("fullscreenchange", cekKeluarFullscreen);
+document.addEventListener("webkitfullscreenchange", cekKeluarFullscreen);
   </script>
   <script>
     
