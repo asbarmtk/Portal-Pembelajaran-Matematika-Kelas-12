@@ -6374,46 +6374,51 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
       }
 
       function triggerExamViolation(reasonText) {
-        if (!isExamLocked() || !examLockConfig.detectTabSwitch) return;
-        const now = Date.now();
-        // Debounce 1.2 detik agar event visibilitychange + blur tidak terhitung ganda bersamaan
-        if (now - sumatifState.lastViolationAt < 1200) return;
-        sumatifState.lastViolationAt = now;
-        sumatifState.violations += 1;
+  // Abaikan jika tidak sedang ujian, deteksi nonaktif, atau sedang masa jeda
+  if (!isExamLocked() || !examLockConfig.detectTabSwitch) return;
+  if (Date.now() < jedaPelanggaranHingga) return;
 
-        playViolationBeep();
+  // Abaikan jika layar perangkat dalam keadaan terkunci/tidak aktif (hidden karena layar mati)
+  // sambil tetap memberi toleransi transisi fullscreen
+  const now = Date.now();
+  // Debounce 1.5 detik agar event visibilitychange + blur tidak terhitung ganda
+  if (now - sumatifState.lastViolationAt < 1500) return;
+  sumatifState.lastViolationAt = now;
+  sumatifState.violations += 1;
 
-        const badgeCounter = document.getElementById("live-violation-badge");
-        if (badgeCounter) {
-          badgeCounter.textContent = `Pelanggaran: ${sumatifState.violations}/${examLockConfig.maxViolations}`;
-        }
+  playViolationBeep();
 
-        if (sumatifState.violations >= examLockConfig.maxViolations) {
-          const vModal = document.getElementById("exam-violation-modal");
-          if (vModal) {
-            vModal.classList.add("hidden");
-            vModal.classList.remove("flex");
-          }
-          showToast(`🚨 Batas pelanggaran (${examLockConfig.maxViolations}x) tercapai! Ujian dikumpulkan otomatis.`, "🚨");
-          submitSumatifAnswers(true, `Auto-Submit Pelanggaran Pindah Tab (${sumatifState.violations}/${examLockConfig.maxViolations})`);
-          return;
-        }
+  const badgeCounter = document.getElementById("live-violation-badge");
+  if (badgeCounter) {
+    badgeCounter.textContent = `Pelanggaran: ${sumatifState.violations}/${examLockConfig.maxViolations}`;
+  }
 
-        const descEl = document.getElementById("exam-violation-desc");
-        const countEl = document.getElementById("exam-violation-counter-text");
-        if (descEl && reasonText) {
-          descEl.textContent = reasonText;
-        }
-        if (countEl) {
-          countEl.textContent = `${sumatifState.violations} / ${examLockConfig.maxViolations}`;
-        }
-        const vModal = document.getElementById("exam-violation-modal");
-        if (vModal) {
-          vModal.classList.remove("hidden");
-          vModal.classList.add("flex");
-        }
-      }
+  if (sumatifState.violations >= examLockConfig.maxViolations) {
+    const vModal = document.getElementById("exam-violation-modal");
+    if (vModal) {
+      vModal.classList.add("hidden");
+      vModal.classList.remove("flex");
+    }
+    showToast(`🚨 Batas pelanggaran (${examLockConfig.maxViolations}x) tercapai! Ujian dikumpulkan otomatis.`, "🚨");
+    submitSumatifAnswers(true, `Auto-Submit Pelanggaran Pindah Tab (${sumatifState.violations}/${examLockConfig.maxViolations})`);
+    return;
+  }
 
+  const descEl = document.getElementById("exam-violation-desc");
+  const countEl = document.getElementById("exam-violation-counter-text");
+  if (descEl && reasonText) {
+    descEl.textContent = reasonText;
+  }
+  if (countEl) {
+    countEl.textContent = `${sumatifState.violations} / ${examLockConfig.maxViolations}`;
+  }
+  const vModal = document.getElementById("exam-violation-modal");
+  if (vModal) {
+    vModal.classList.remove("hidden");
+    vModal.classList.add("flex");
+  }
+}
+      
       function acknowledgeExamViolation() {
   const vModal = document.getElementById("exam-violation-modal");
   if (vModal) {
@@ -6464,6 +6469,13 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
 
       // Penanda agar tidak double-count saat menutup modal/keluar otomatis oleh sistem
 let sedangMeninggalkanFullscreenOlehSistem = false;
+let jedaPelanggaranHingga = 0;
+
+// Fungsi untuk menjeda deteksi pelanggaran sementara (dalam detik)
+function jedaDeteksiPelanggaran(detik = 3) {
+  jedaPelanggaranHingga = Date.now() + detik * 1000;
+}
+window.jedaDeteksiPelanggaran = jedaDeteksiPelanggaran;
 
 function tampilkanPeringatanFullscreen(pesan) {
   playViolationBeep();
