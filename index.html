@@ -8157,6 +8157,24 @@ function buatAtauTampilkanOverlay() {
         </button>
       </div>
     `;
+
+window.kembaliKeFullscreen = function () {
+  const overlay = document.getElementById("antiCheatOverlay");
+  if (overlay) overlay.style.display = "none";
+
+  // Masuk kembali ke mode Fullscreen (support Chrome, Edge, Firefox, Safari)
+  const elem = document.documentElement;
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    if (elem.requestFullscreen) {
+      elem.requestFullscreen().catch(() => {});
+    } else if (elem.webkitRequestFullscreen) {
+      elem.webkitRequestFullscreen();
+    } else if (elem.msRequestFullscreen) {
+      elem.msRequestFullscreen();
+    }
+  }
+};
+    
   } else {
     overlay.innerHTML = `
       <h2 style="font-size:24px; color:#fbbf24; margin-bottom:10px; font-weight:bold;">
