@@ -8358,65 +8358,20 @@ window.addEventListener("beforeunload", () => {
   }
 });
 
-// Penanda indikasi terakhir sebelum halaman disembunyikan
-let indikasiTerakhir = "Pindah Tab / Minimize";
-let waktuIndikasiTerakhir = 0;
-
-// Deteksi tombol pintas pindah tab / buka tab baru
-document.addEventListener("keydown", (e) => {
-  if (
-    (e.ctrlKey || e.metaKey) &&
-    (e.key === "Tab" || e.key.toLowerCase() === "t" || e.key.toLowerCase() === "n" || /^[1-9]$/.test(e.key))
-  ) {
-    indikasiTerakhir = "Pindah Tab (Shortcut Keyboard)";
-    waktuIndikasiTerakhir = Date.now();
-  }
-  // Tombol Windows + D atau Alt + Tab atau Alt + Space (biasanya minimize)
-  if ((e.metaKey && e.key.toLowerCase() === "d") || (e.altKey && e.key === "Tab")) {
-    indikasiTerakhir = "Minimize / Pindah Aplikasi";
-    waktuIndikasiTerakhir = Date.now();
-  }
-});
-
-// Deteksi arah mouse keluar layar:
-// - Keluar ke arah ATAS (y <= 15) biasanya menuju bar tab browser -> Pindah Tab
-// - Keluar ke arah pojok kanan atas (minimize) atau arah bawah (taskbar) -> Minimize
-document.addEventListener("mouseleave", (e) => {
-  const lebar = window.innerWidth;
-  // Pojok kanan atas (tombol minimize Windows)
-  if (e.clientY <= 15 && e.clientX >= lebar - 160) {
-    indikasiTerakhir = "Minimize Browser";
-    waktuIndikasiTerakhir = Date.now();
-  } else if (e.clientY <= 15) {
-    indikasiTerakhir = "Pindah Tab";
-    waktuIndikasiTerakhir = Date.now();
-  } else if (e.clientY >= window.innerHeight - 15) {
-    indikasiTerakhir = "Minimize / Klik Taskbar";
-    waktuIndikasiTerakhir = Date.now();
-  }
-});
-
 // 2. Deteksi saat siswa berpindah tab atau minimize browser
 let tabBlurTimer = null;
-
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    // Tunggu 1.5 detik untuk memastikan siswa benar-benar pindah tab / minimize
-    tabBlurTimer = setTimeout(() => {
-      if (document.hidden && bolehCatatPelanggaran()) {
-        // Jika ada indikasi dalam 3 detik terakhir, pakai indikasi tersebut
-        const jenis =
-          Date.now() - waktuIndikasiTerakhir < 3000
-            ? indikasiTerakhir
-            : "Minimize / Pindah Aplikasi (Lainnya)";
-
-        catatPelanggaran(jenis);
-      }
-    }, 1500);
-  } else {
-    // Jika kembali sebelum 1.5 detik, batalkan pelanggaran
-    clearTimeout(tabBlurTimer);
-  }
+if (document.hidden) {
+// Tunggu 1.5 detik untuk memastikan siswa benar-benar pindah tab / minimize
+tabBlurTimer = setTimeout(() => {
+if (document.hidden && bolehCatatPelanggaran()) {
+catatPelanggaran("Pindah Tab / Minimize"); // <--- Jenis pelanggaran ditambahkan
+}
+}, 1500);
+} else {
+// Jika kembali sebelum 1.5 detik, batalkan pelanggaran
+clearTimeout(tabBlurTimer);
+}
 });
     
 // 3. Deteksi saat siswa membuka jendela Google Chrome baru / klik aplikasi lain
