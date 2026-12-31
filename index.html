@@ -8253,7 +8253,29 @@ document.addEventListener("click", (e) => {
     // === KIRIM LAPORAN PELANGGARAN KE GOOGLE SPREADSHEET ===
  const URL_SPREADSHEET = "https://script.google.com/macros/s/AKfycbxk6J9LXSIRxguC_JIsBj1KRsU3Up5u-hFQhZxXZb6Wb6RQ7Fv_RvViY3PjLD2Zy_rKFQ/exec";
     
-    function kirimPelanggaranKeSheet(namaSiswa, judulTab, jumlah) {
+    let jumlahPelanggaranGlobal = 0;
+let waktuTerakhirCatat = 0;
+
+function catatPelanggaranWebsite(jenisPelanggaran) {
+  // Debounce 2 detik agar 1 aksi (misal Alt+Tab) tidak tercatat 2x sekaligus
+  const sekarang = Date.now();
+  if (sekarang - waktuTerakhirCatat < 2000) return;
+  waktuTerakhirCatat = sekarang;
+
+  jumlahPelanggaranGlobal += 1;
+
+  // Sesuaikan cara mengambil nama siswa & nama tab aktif di web Anda
+  const namaSiswa =
+    (typeof sumatifState !== "undefined" && (sumatifState.studentName || sumatifState.nama)) ||
+    localStorage.getItem("namaSiswa") ||
+    "Pengunjung / Tanpa Nama";
+
+  const judulTab = document.title || "Halaman Website";
+
+  kirimPelanggaranKeSheet(namaSiswa, judulTab, jumlahPelanggaranGlobal, jenisPelanggaran);
+}
+
+function kirimPelanggaranKeSheet(namaSiswa, judulTab, jumlah, jenisPelanggaran) {
   if (!URL_SPREADSHEET) return;
 
   const waktuSekarang = new Date().toLocaleString("id-ID", {
@@ -8269,7 +8291,8 @@ document.addEventListener("click", (e) => {
     waktu: waktuSekarang,
     nama: namaSiswa || "Tanpa Nama",
     tab: judulTab || "-",
-    jumlah: jumlah || 0
+    jumlah: jumlah || 0,
+    jenis: jenisPelanggaran || "Lainnya"
   });
 
   const blob = new Blob([payload], { type: "text/plain;charset=utf-8" });
@@ -8285,6 +8308,40 @@ document.addEventListener("click", (e) => {
     }).catch((err) => console.error("Gagal kirim ke sheet:", err));
   }
 }
+
+    // 1. Deteksi Keluar dari Fullscreen
+document.addEventListener("fullscreenchange", () => {
+  const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  // Abaikan jika keluar karena perintah sistem
+  if (!isFullscreen && !window.sedangMeninggalkanFullscreenOlehSistem) {
+    catatPelanggaranWebsite("Keluar Fullscreen");
+  }
+});
+
+// 2. Deteksi Pindah Tab atau Minimize Browser
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    catatPelanggaranWebsite("Pindah Tab / Minimize");
+  }
+});
+
+// 3. Deteksi Kehilangan Fokus (Alt+Tab / Membuka Aplikasi Lain)
+window.addEventListener("blur", () => {
+  // Beri jeda sedikit agar tidak bentrok dengan visibilitychange
+  setTimeout(() => {
+    if (!document.hidden) {
+      catatPelanggaranWebsite("Pindah Jendela / Kehilangan Fokus");
+    }
+  }, 300);
+});
+
+// 4. Deteksi Split-Screen (Layar Menyempit Drastis)
+window.addEventListener("resize", () => {
+  // Hanya cek lebar layar (< 80% layar asli) agar keyboard HP tidak terhitung
+  if (window.innerWidth < window.screen.availWidth * 0.8) {
+    catatPelanggaranWebsite("Split-Screen / Resize Jendela");
+  }
+});
 
 // Fungsi buka kunci oleh guru
 window.resetPelanggaranGuru = function () {
