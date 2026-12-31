@@ -8361,24 +8361,26 @@ window.addEventListener("beforeunload", () => {
 // 2. Deteksi saat siswa berpindah tab atau minimize browser
 let tabBlurTimer = null;
 document.addEventListener("visibilitychange", () => {
-if (document.hidden) {
-// Tunggu 1.5 detik untuk memastikan siswa benar-benar pindah tab / minimize
-tabBlurTimer = setTimeout(() => {
-if (document.hidden && bolehCatatPelanggaran()) {
-catatPelanggaran("Pindah Tab / Minimize"); // <--- Jenis pelanggaran ditambahkan
-}
-}, 1500);
-} else {
-// Jika kembali sebelum 1.5 detik, batalkan pelanggaran
-clearTimeout(tabBlurTimer);
-}
-});
-    
-// 3. Deteksi saat siswa membuka jendela Google Chrome baru / klik aplikasi lain
-window.addEventListener("blur", () => {
-  if (bolehCatatPelanggaran()) {
-    catatPelanggaran("Membuka jendela Google Chrome baru / klik aplikasi lain"); // <--- Jenis pelanggaran ditambahkan
+  if (document.hidden) {
+    clearTimeout(tabBlurTimer); // cegah timer menumpuk
+    // Langsung catat atau tunggu sebentar jika memang mau ada toleransi
+    if (bolehCatatPelanggaran()) {
+      catatPelanggaran("Pindah Tab / Minimize");
+    }
+  } else {
+    clearTimeout(tabBlurTimer);
   }
+});
+
+// 3. Deteksi saat siswa membuka jendela Chrome baru / klik aplikasi lain
+window.addEventListener("blur", () => {
+  // Tunggu 150ms: jika ternyata document.hidden === true,
+  // biarkan #2 (visibilitychange) yang mencatat sebagai "Pindah Tab / Minimize"
+  setTimeout(() => {
+    if (!document.hidden && bolehCatatPelanggaran()) {
+      catatPelanggaran("Membuka jendela Google Chrome baru / klik aplikasi lain");
+    }
+  }, 150);
 });
 
 // 4. Deteksi saat siswa membagi dua layar (split-screen) / memperkecil jendela browser
