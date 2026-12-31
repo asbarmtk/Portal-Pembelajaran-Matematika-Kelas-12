@@ -8273,8 +8273,8 @@ let fiturTerakhirDibuka = "Halaman Utama";
 document.addEventListener("click", (e) => {
   const menu = e.target.closest("nav a, nav button, .nav-item, .nav-link, .tab-btn, [data-tab]");
   if (menu) {
-    // 1. Ambil atribut data-title/title/aria-label jika ada, jika tidak ambil seluruh teks
-    const teksMentah = menu.getAttribute("data-title") || menu.getAttribute("title") || menu.innerText || menu.textContent || "";
+    // 1. Prioritaskan innerText / textContent agar ikon/simbol ikut terbaca
+    const teksMentah = menu.innerText || menu.textContent || menu.getAttribute("data-title") || menu.getAttribute("title") || "";
     
     // 2. Ganti semua enter (\n) dan spasi ganda menjadi 1 spasi biasa (agar ikon + judul menyatu)
     const namaMenu = teksMentah.replace(/\s+/g, " ").trim();
