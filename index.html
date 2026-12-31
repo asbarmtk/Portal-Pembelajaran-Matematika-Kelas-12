@@ -6360,18 +6360,20 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
 }
 
       function releaseExamLockdown() {
-        syncExamLockdownUI();
-        const vModal = document.getElementById("exam-violation-modal");
-        if (vModal) {
-          vModal.classList.add("hidden");
-          vModal.classList.remove("flex");
-        }
-        try {
-          if (document.fullscreenElement && document.exitFullscreen) {
-            document.exitFullscreen().catch(() => {});
-          }
-        } catch (e) {}
-      }
+  syncExamLockdownUI();
+  const vModal = document.getElementById("exam-violation-modal");
+  if (vModal) {
+    vModal.classList.add("hidden");
+    vModal.classList.remove("flex");
+  }
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      sedangMeninggalkanFullscreenOlehSistem = true;
+      document.exitFullscreen().catch(() => {});
+      setTimeout(() => { sedangMeninggalkanFullscreenOlehSistem = false; }, 1000);
+    }
+  } catch (e) {}
+}
 
       function triggerExamViolation(reasonText) {
   // Abaikan jika tidak sedang ujian, deteksi nonaktif, atau sedang masa jeda
@@ -6508,32 +6510,11 @@ function handleFullscreenExit() {
 
   // Jika keluar dari fullscreen bukan karena sistem (berarti siswa tekan X atau Esc)
   if (!isFullscreen && !sedangMeninggalkanFullscreenOlehSistem) {
-    // 1. Jika sedang dalam Tes Sumatif
+    // Hanya dihitung pelanggaran JIKA sedang dalam Tes Sumatif
     if (isExamLocked() && examLockConfig.fullscreenAndAntiCopy) {
       triggerExamViolation(
         "Anda keluar dari mode Layar Penuh (Fullscreen) saat ujian berlangsung. Keluar dari fullscreen terhitung sebagai 1 pelanggaran pindah tab!"
       );
-    } else {
-      // 2. Jika di luar Tes Sumatif: tetap dihitung 1 pelanggaran pindah tab & muncul notifikasi
-      if (typeof currentStudent !== "undefined" && currentStudent.name) {
-        if (typeof kirimLogAktivitas === "function") {
-          kirimLogAktivitas(
-            "Pelanggaran Pindah Tab",
-            "Keluar dari mode Fullscreen (Tombol X / Esc)",
-            "Pelanggaran Terdeteksi"
-          );
-        }
-        // Memanggil notifikasi & hitungan pelanggaran pindah tab
-        if (typeof triggerExamViolation === "function") {
-          triggerExamViolation(
-            "Anda terdeteksi keluar dari mode Layar Penuh (Fullscreen). Tindakan ini terhitung sebagai 1 pelanggaran pindah tab!"
-          );
-        } else {
-          tampilkanPeringatanFullscreen(
-            "Anda terdeteksi keluar dari mode Layar Penuh (Fullscreen). Tindakan ini terhitung sebagai 1 pelanggaran pindah tab!"
-          );
-        }
-      }
     }
   }
   sedangMeninggalkanFullscreenOlehSistem = false;
