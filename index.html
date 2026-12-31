@@ -8173,40 +8173,42 @@ function buatAtauTampilkanOverlay() {
 }
 
 // === KODE 2 DITARUH LANGSUNG DI SINI ===
-window.kembaliKeFullscreen = function () {
-  // 1. Kirim laporan "Kembali Mengerjakan" ke Spreadsheet & Log Aktivitas
-  const namaAktif = typeof getSiswaAktif === "function" ? getSiswaAktif() : "Belum Login";
-  const namaSiswaKirim = (
-    (typeof namaAktif !== "undefined" && namaAktif) ||
-    document.getElementById("tka-student-name")?.value ||
-    "Tanpa Nama"
-  ).trim();
+window.kembaliKeFullscreen = function (kirimLog = true) {
+  // Hanya kirim laporan "Kembali Mengerjakan" jika dipanggil oleh klik siswa (kirimLog === true)
+  if (kirimLog) {
+    const namaAktif = typeof getSiswaAktif === "function" ? getSiswaAktif() : "Belum Login";
+    const namaSiswaKirim = (
+      (typeof namaAktif !== "undefined" && namaAktif) ||
+      document.getElementById("tka-student-name")?.value ||
+      "Tanpa Nama"
+    ).trim();
 
-  const jenisSumber = pelanggaranTerakhir || "Pindah Tab / Kehilangan Fokus";
-  const teksKembali = `${jenisSumber} - Kembali Mengerjakan`;
+    const jenisSumber = pelanggaranTerakhir || "Pindah Tab / Kehilangan Fokus";
+    const teksKembali = `${jenisSumber} - Kembali Mengerjakan`;
 
-  // Kirim ke Sheet Laporan Pelanggaran
-  kirimPelanggaranKeSheet(
-    namaSiswaKirim,
-    fiturTerakhirDibuka,
-    jumlahPelanggaranTab,
-    teksKembali
-  );
-
-  // Kirim ke Sheet Log Aktivitas
-  if (typeof kirimLogAktivitas === "function") {
-    kirimLogAktivitas(
-      "Pengawas Sistem",
-      `Siswa klik Kembali Mengerjakan (${teksKembali})`,
-      "Kembali Mengerjakan"
+    // 1. Kirim ke Sheet Laporan Pelanggaran
+    kirimPelanggaranKeSheet(
+      namaSiswaKirim,
+      fiturTerakhirDibuka,
+      jumlahPelanggaranTab,
+      teksKembali
     );
+
+    // 2. Kirim ke Sheet Log Aktivitas
+    if (typeof kirimLogAktivitas === "function") {
+      kirimLogAktivitas(
+        "Pengawas Sistem",
+        `Siswa kembali ke website - ${fiturTerakhirDibuka}`,
+        "Kembali Mengerjakan"
+      );
+    }
   }
 
-  // 2. Sembunyikan overlay
+  // Tutup overlay
   const overlay = document.getElementById("antiCheatOverlay");
   if (overlay) overlay.style.display = "none";
 
-  // 3. Masuk kembali ke mode Fullscreen (support Chrome, Edge, Firefox, Safari)
+  // Masuk kembali ke mode Fullscreen (support Chrome, Edge, Firefox, Safari)
   const elem = document.documentElement;
   if (!document.fullscreenElement && !document.webkitFullscreenElement) {
     if (elem.requestFullscreen) {
@@ -8327,10 +8329,38 @@ function kirimPelanggaranKeSheet(namaSiswa, judulTab, jumlah, jenisPelanggaran) 
 window.resetPelanggaranGuru = function () {
   const input = document.getElementById("inputKodeGuru");
   if (input && input.value === KODE_GURU) {
+    // 1. Reset hitungan ke 0
     jumlahPelanggaranTab = 0;
+    pelanggaranTerakhir = "";
     localStorage.setItem(STORAGE_KEY, "0");
-    // Tutup overlay & otomatis kembali ke mode Fullscreen
-    window.kembaliKeFullscreen();
+
+    // 2. Ambil nama siswa aktif
+    const namaAktif = typeof getSiswaAktif === "function" ? getSiswaAktif() : "Belum Login";
+    const namaSiswaKirim = (
+      (typeof namaAktif !== "undefined" && namaAktif) ||
+      document.getElementById("tka-student-name")?.value ||
+      "Tanpa Nama"
+    ).trim();
+
+    // 3. Kirim ke Sheet Laporan Pelanggaran (jumlah = 0)
+    kirimPelanggaranKeSheet(
+      namaSiswaKirim,
+      fiturTerakhirDibuka,
+      0,
+      "Akses Dibuka oleh Guru - Pelanggaran Direset"
+    );
+
+    // 4. Kirim ke Sheet Log Aktivitas
+    if (typeof kirimLogAktivitas === "function") {
+      kirimLogAktivitas(
+        "Pengawas Sistem",
+        `Akses terkunci dibuka oleh guru - ${fiturTerakhirDibuka}`,
+        "Akses Dibuka (Reset: 0)"
+      );
+    }
+
+    // 5. Tutup overlay & kembali fullscreen TANPA mengirim log "Kembali Mengerjakan"
+    window.kembaliKeFullscreen(false);
   } else {
     alert("Kode guru salah!");
   }
