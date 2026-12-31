@@ -6359,20 +6359,24 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
   } catch (e) {}
 }
 
-      function releaseExamLockdown() {
+      function releaseExamLockdown(forceExitFullscreen = false) {
   syncExamLockdownUI();
   const vModal = document.getElementById("exam-violation-modal");
   if (vModal) {
     vModal.classList.add("hidden");
     vModal.classList.remove("flex");
   }
-  try {
-    if (document.fullscreenElement && document.exitFullscreen) {
-      sedangMeninggalkanFullscreenOlehSistem = true;
-      document.exitFullscreen().catch(() => {});
-      setTimeout(() => { sedangMeninggalkanFullscreenOlehSistem = false; }, 1000);
-    }
-  } catch (e) {}
+  // Hanya keluar fullscreen jika memang diperintahkan (misal setelah ujian dikumpulkan)
+  if (forceExitFullscreen) {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        sedangMeninggalkanFullscreenOlehSistem = true;
+        jedaDeteksiPelanggaran(2); // Beri jeda 2 detik agar tidak terhitung pelanggaran
+        document.exitFullscreen().catch(() => {});
+        setTimeout(() => { sedangMeninggalkanFullscreenOlehSistem = false; }, 1500);
+      }
+    } catch (e) {}
+  }
 }
 
       function triggerExamViolation(reasonText) {
@@ -6508,9 +6512,8 @@ function tampilkanPeringatanFullscreen(pesan) {
 function handleFullscreenExit() {
   const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
 
-  // Jika keluar dari fullscreen bukan karena sistem (berarti siswa tekan X atau Esc)
-  if (!isFullscreen && !sedangMeninggalkanFullscreenOlehSistem) {
-    // Hanya dihitung pelanggaran JIKA sedang dalam Tes Sumatif
+  // Jika keluar dari fullscreen bukan karena sistem DAN ujian sedang berlangsung
+  if (!isFullscreen && !sedangMeninggalkanFullscreenOlehSistem && Date.now() >= jedaPelanggaranHingga) {
     if (isExamLocked() && examLockConfig.fullscreenAndAntiCopy) {
       triggerExamViolation(
         "Anda keluar dari mode Layar Penuh (Fullscreen) saat ujian berlangsung. Keluar dari fullscreen terhitung sebagai 1 pelanggaran pindah tab!"
@@ -6558,13 +6561,13 @@ document.addEventListener("webkitfullscreenchange", handleFullscreenExit);
       }
 
       function resetSumatifToIntro() {
-        clearInterval(sumatifState.timerId);
-        sumatifState.started = false;
-        sumatifState.submitted = false;
-        sumatifState.violations = 0;
-        releaseExamLockdown();
-        renderSumatifWorkspace();
-      }
+  clearInterval(sumatifState.timerId);
+  sumatifState.started = false;
+  sumatifState.submitted = false;
+  sumatifState.violations = 0;
+  releaseExamLockdown(false); // false = jangan paksa keluar fullscreen
+  renderSumatifWorkspace();
+}
 
       function toggleSumatifEditMode() {
         state.sumatifEditMode = !state.sumatifEditMode;
@@ -6819,7 +6822,7 @@ async function startSumatifSession() {
         sumatifState.submitted = true;
 
         // Lepaskan penguncian fitur portal & layar penuh secara otomatis
-        releaseExamLockdown();
+releaseExamLockdown(true); // true = keluar fullscreen karena ujian selesai
 
         const lockdownStatus = isAuto
           ? (autoReason || "Dikumpulkan Otomatis oleh Pengawas Ujian")
