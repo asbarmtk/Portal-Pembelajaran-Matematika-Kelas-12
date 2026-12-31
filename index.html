@@ -6414,14 +6414,15 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
       }
 
       function acknowledgeExamViolation() {
-        const vModal = document.getElementById("exam-violation-modal");
-        if (vModal) {
-          vModal.classList.add("hidden");
-          vModal.classList.remove("flex");
-        }
-        enterExamFullscreenSafely();
-      }
-
+  const vModal = document.getElementById("exam-violation-modal");
+  if (vModal) {
+    vModal.classList.add("hidden");
+    vModal.classList.remove("flex");
+  }
+  // Paksa masuk kembali ke mode Fullscreen saat tombol diklik
+  enterFullscreen();
+}
+      
       document.addEventListener("keydown", (e) => {
         if (!isExamLocked()) return;
         const key = (e.key || "").toLowerCase();
@@ -6463,6 +6464,32 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
       // Penanda agar tidak double-count saat menutup modal/keluar otomatis oleh sistem
 let sedangMeninggalkanFullscreenOlehSistem = false;
 
+function tampilkanPeringatanFullscreen(pesan) {
+  playViolationBeep();
+
+  const descEl = document.getElementById("exam-violation-desc");
+  const countEl = document.getElementById("exam-violation-counter-text");
+
+  if (descEl && pesan) {
+    descEl.textContent = pesan;
+  }
+
+  // Jika sedang dalam Tes Sumatif, tampilkan jumlah pelanggaran; jika tidak, tampilkan status peringatan umum
+  if (countEl) {
+    if (isExamLocked()) {
+      countEl.textContent = `${sumatifState.violations} / ${examLockConfig.maxViolations}`;
+    } else {
+      countEl.textContent = "Wajib Fullscreen";
+    }
+  }
+
+  const vModal = document.getElementById("exam-violation-modal");
+  if (vModal) {
+    vModal.classList.remove("hidden");
+    vModal.classList.add("flex");
+  }
+}
+
 function handleFullscreenExit() {
   const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
 
@@ -6471,28 +6498,28 @@ function handleFullscreenExit() {
     // 1. Jika sedang dalam Tes Sumatif, hitung sebagai pelanggaran ujian
     if (isExamLocked() && examLockConfig.fullscreenAndAntiCopy) {
       triggerExamViolation(
-        "Anda keluar dari mode Layar Penuh (Fullscreen) menggunakan tombol Silang (X) atau Esc. Harap kembali ke lembar ujian!"
+        "Anda keluar dari mode Layar Penuh (Fullscreen) menggunakan tombol Silang (X) atau Esc. Harap kembali ke lembar ujian dalam keadaan Fullscreen!"
       );
-    } else if (typeof currentStudent !== "undefined" && currentStudent.name) {
-      // 2. Jika sudah login tapi belum mulai sumatif, tetap catat pelanggaran ke log/toast
-      if (typeof kirimLogAktivitas === "function") {
+    } else {
+      // 2. Jika di luar Tes Sumatif (sedang belajar/akses portal), tetap tampilkan modal peringatan seperti ujian
+      if (typeof currentStudent !== "undefined" && currentStudent.name && typeof kirimLogAktivitas === "function") {
         kirimLogAktivitas(
           "Pelanggaran Fullscreen",
           "Keluar dari mode Fullscreen (Tombol X / Esc)",
           "Pelanggaran Terdeteksi"
         );
       }
-      if (typeof showToast === "function") {
-        showToast("🚨 Pelanggaran! Dilarang keluar dari mode Layar Penuh (X / Esc).", "⚠️");
-      }
+      tampilkanPeringatanFullscreen(
+        "Anda terdeteksi keluar dari mode Layar Penuh (Fullscreen) menggunakan tombol Silang (X) atau Esc. Untuk menjaga fokus belajar, silakan kembali ke halaman website dalam keadaan Layar Penuh."
+      );
     }
   }
   sedangMeninggalkanFullscreenOlehSistem = false;
 }
 
-// Pasang listener untuk Chrome/Edge/Firefox dan Safari
+// Pastikan listener tetap terpasang
 document.addEventListener("fullscreenchange", handleFullscreenExit);
-document.addEventListener("webkitfullscreenchange", handleFullscreenExit);   
+document.addEventListener("webkitfullscreenchange", handleFullscreenExit);  
       
       function populateSumatifPackageSelect() {
         const sel = document.getElementById("sel-sumatif-package");
@@ -8401,23 +8428,23 @@ function catatPelanggaranLoginFullscreen(pesanAlasan) {
 
 // Deteksi tombol Escape (Esc) saat siswa sudah login
 document.addEventListener("keydown", (e) => {
-  if (!getSiswaAktif()) return;
-  if (e.key === "Escape" || e.keyCode === 27) {
-    e.preventDefault();
-    catatPelanggaranLoginFullscreen(
-      "Terdeteksi menekan tombol Escape (Esc) untuk keluar dari mode Fullscreen!"
-    );
-  }
-});
-
-// Deteksi tombol Escape (Esc) saat siswa sudah login
-document.addEventListener("keydown", (e) => {
   if (!getSiswaAktif() || getKelasAktif() === "Guru") return;
   if (e.key === "Escape" || e.keyCode === 27) {
     e.preventDefault();
-    catatPelanggaranLoginFullscreen(
-      "Terdeteksi menekan tombol Escape (Esc) / keluar dari layar penuh!"
-    );
+    
+    // Cek apakah sedang dalam Tes Sumatif atau di luar ujian
+    if (typeof isExamLocked === "function" && isExamLocked()) {
+      triggerExamViolation(
+        "Terdeteksi menekan tombol Escape (Esc). Dilarang keluar dari layar penuh selama ujian!"
+      );
+    } else {
+      catatPelanggaranLoginFullscreen(
+        "Terdeteksi menekan tombol Escape (Esc) / keluar dari layar penuh!"
+      );
+      tampilkanPeringatanFullscreen(
+        "Anda menekan tombol Escape (Esc). Harap tetap berada di halaman website dalam keadaan Layar Penuh (Fullscreen)."
+      );
+    }
   }
 });
 
