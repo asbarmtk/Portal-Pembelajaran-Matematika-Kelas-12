@@ -8166,7 +8166,7 @@ function buatAtauTampilkanOverlay() {
         Terdeteksi keluar dari halaman website.<br>
         Pelanggaran ke-<b>${jumlahPelanggaranTab}</b> dari <b>${BATAS_PELANGGARAN}</b> (sisa toleransi: ${sisa} kali).
       </p>
-      <button onclick="document.getElementById('antiCheatOverlay').style.display='none'"
+      <button onclick="window.kembaliKeFullscreen()"
         style="padding:10px 22px; background:#0284c7; color:white; border:none; border-radius:8px; cursor:pointer; font-weight:bold;">
         Kembali Mengerjakan
       </button>
@@ -8174,6 +8174,23 @@ function buatAtauTampilkanOverlay() {
   }
   overlay.style.display = "flex";
 }
+
+    window.kembaliKeFullscreen = function () {
+  const overlay = document.getElementById("antiCheatOverlay");
+  if (overlay) overlay.style.display = "none";
+
+  // Masuk kembali ke mode Fullscreen (support Chrome, Edge, Firefox, Safari)
+  const elem = document.documentElement;
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    if (elem.requestFullscreen) {
+      elem.requestFullscreen().catch(() => {});
+    } else if (elem.webkitRequestFullscreen) {
+      elem.webkitRequestFullscreen();
+    } else if (elem.msRequestFullscreen) {
+      elem.msRequestFullscreen();
+    }
+  }
+};
 
 function catatPelanggaran() {
   if (jumlahPelanggaranTab >= BATAS_PELANGGARAN) {
