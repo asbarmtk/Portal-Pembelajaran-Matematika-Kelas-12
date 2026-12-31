@@ -4751,6 +4751,7 @@ function exitFullscreen() {
     } else if (document.webkitExitFullscreen) {
       document.webkitExitFullscreen();
     }
+ setTimeout(() => { sedangMeninggalkanFullscreenOlehSistem = false; }, 1000);
   }
 }
       
@@ -6495,23 +6496,32 @@ function handleFullscreenExit() {
 
   // Jika keluar dari fullscreen bukan karena sistem (berarti siswa tekan X atau Esc)
   if (!isFullscreen && !sedangMeninggalkanFullscreenOlehSistem) {
-    // 1. Jika sedang dalam Tes Sumatif, hitung sebagai pelanggaran ujian
+    // 1. Jika sedang dalam Tes Sumatif
     if (isExamLocked() && examLockConfig.fullscreenAndAntiCopy) {
       triggerExamViolation(
-        "Anda keluar dari mode Layar Penuh (Fullscreen) menggunakan tombol Silang (X) atau Esc. Harap kembali ke lembar ujian dalam keadaan Fullscreen!"
+        "Anda keluar dari mode Layar Penuh (Fullscreen) saat ujian berlangsung. Keluar dari fullscreen terhitung sebagai 1 pelanggaran pindah tab!"
       );
     } else {
-      // 2. Jika di luar Tes Sumatif (sedang belajar/akses portal), tetap tampilkan modal peringatan seperti ujian
-      if (typeof currentStudent !== "undefined" && currentStudent.name && typeof kirimLogAktivitas === "function") {
-        kirimLogAktivitas(
-          "Pelanggaran Fullscreen",
-          "Keluar dari mode Fullscreen (Tombol X / Esc)",
-          "Pelanggaran Terdeteksi"
-        );
+      // 2. Jika di luar Tes Sumatif: tetap dihitung 1 pelanggaran pindah tab & muncul notifikasi
+      if (typeof currentStudent !== "undefined" && currentStudent.name) {
+        if (typeof kirimLogAktivitas === "function") {
+          kirimLogAktivitas(
+            "Pelanggaran Pindah Tab",
+            "Keluar dari mode Fullscreen (Tombol X / Esc)",
+            "Pelanggaran Terdeteksi"
+          );
+        }
+        // Memanggil notifikasi & hitungan pelanggaran pindah tab
+        if (typeof triggerExamViolation === "function") {
+          triggerExamViolation(
+            "Anda terdeteksi keluar dari mode Layar Penuh (Fullscreen). Tindakan ini terhitung sebagai 1 pelanggaran pindah tab!"
+          );
+        } else {
+          tampilkanPeringatanFullscreen(
+            "Anda terdeteksi keluar dari mode Layar Penuh (Fullscreen). Tindakan ini terhitung sebagai 1 pelanggaran pindah tab!"
+          );
+        }
       }
-      tampilkanPeringatanFullscreen(
-        "Anda terdeteksi keluar dari mode Layar Penuh (Fullscreen) menggunakan tombol Silang (X) atau Esc. Untuk menjaga fokus belajar, silakan kembali ke halaman website dalam keadaan Layar Penuh."
-      );
     }
   }
   sedangMeninggalkanFullscreenOlehSistem = false;
@@ -6519,7 +6529,7 @@ function handleFullscreenExit() {
 
 // Pastikan listener tetap terpasang
 document.addEventListener("fullscreenchange", handleFullscreenExit);
-document.addEventListener("webkitfullscreenchange", handleFullscreenExit);  
+document.addEventListener("webkitfullscreenchange", handleFullscreenExit);
       
       function populateSumatifPackageSelect() {
         const sel = document.getElementById("sel-sumatif-package");
