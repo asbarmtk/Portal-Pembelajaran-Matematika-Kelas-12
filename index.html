@@ -8117,7 +8117,8 @@ const KODE_GURU = "150820";    // Password rahasia guru untuk reset jika terkunc
 const STORAGE_KEY = "pelanggaran_tab_siswa";
    
 let jumlahPelanggaranTab = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10);
-
+let pelanggaranTerakhir = ""; // Menyimpan jenis pelanggaran terakhir
+    
 function buatAtauTampilkanOverlay() {
   let overlay = document.getElementById("antiCheatOverlay");
   if (!overlay) {
@@ -8153,24 +8154,6 @@ function buatAtauTampilkanOverlay() {
         </button>
       </div>
     `;
-
-window.kembaliKeFullscreen = function () {
-  const overlay = document.getElementById("antiCheatOverlay");
-  if (overlay) overlay.style.display = "none";
-
-  // Masuk kembali ke mode Fullscreen (support Chrome, Edge, Firefox, Safari)
-  const elem = document.documentElement;
-  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-    if (elem.requestFullscreen) {
-      elem.requestFullscreen().catch(() => {});
-    } else if (elem.webkitRequestFullscreen) {
-      elem.webkitRequestFullscreen();
-    } else if (elem.msRequestFullscreen) {
-      elem.msRequestFullscreen();
-    }
-  }
-};
-    
   } else {
     overlay.innerHTML = `
       <h2 style="font-size:24px; color:#fbbf24; margin-bottom:10px; font-weight:bold;">
@@ -8189,11 +8172,41 @@ window.kembaliKeFullscreen = function () {
   overlay.style.display = "flex";
 }
 
-    window.kembaliKeFullscreen = function () {
+// === KODE 2 DITARUH LANGSUNG DI SINI ===
+window.kembaliKeFullscreen = function () {
+  // 1. Kirim laporan "Kembali Mengerjakan" ke Spreadsheet & Log Aktivitas
+  const namaAktif = typeof getSiswaAktif === "function" ? getSiswaAktif() : "Belum Login";
+  const namaSiswaKirim = (
+    (typeof namaAktif !== "undefined" && namaAktif) ||
+    document.getElementById("tka-student-name")?.value ||
+    "Tanpa Nama"
+  ).trim();
+
+  const jenisSumber = pelanggaranTerakhir || "Pindah Tab / Kehilangan Fokus";
+  const teksKembali = `${jenisSumber} - Kembali Mengerjakan`;
+
+  // Kirim ke Sheet Laporan Pelanggaran
+  kirimPelanggaranKeSheet(
+    namaSiswaKirim,
+    fiturTerakhirDibuka,
+    jumlahPelanggaranTab,
+    teksKembali
+  );
+
+  // Kirim ke Sheet Log Aktivitas
+  if (typeof kirimLogAktivitas === "function") {
+    kirimLogAktivitas(
+      "Pengawas Sistem",
+      `Siswa klik Kembali Mengerjakan (${teksKembali})`,
+      "Kembali Mengerjakan"
+    );
+  }
+
+  // 2. Sembunyikan overlay
   const overlay = document.getElementById("antiCheatOverlay");
   if (overlay) overlay.style.display = "none";
 
-  // Masuk kembali ke mode Fullscreen (support Chrome, Edge, Firefox, Safari)
+  // 3. Masuk kembali ke mode Fullscreen (support Chrome, Edge, Firefox, Safari)
   const elem = document.documentElement;
   if (!document.fullscreenElement && !document.webkitFullscreenElement) {
     if (elem.requestFullscreen) {
@@ -8205,32 +8218,33 @@ window.kembaliKeFullscreen = function () {
     }
   }
 };
-
+    
 function catatPelanggaran(jenisPelanggaran = "Pindah Tab / Kehilangan Fokus") {
   if (jumlahPelanggaranTab >= BATAS_PELANGGARAN) {
     buatAtauTampilkanOverlay();
     return;
   }
+
   jumlahPelanggaranTab++;
   localStorage.setItem(STORAGE_KEY, String(jumlahPelanggaranTab));
 
-  // Ambil nama siswa dari sesi login & judul halaman saat ini
-  const namaAktif = typeof getSiswaAktif === "function" ? getSiswaAktif() : "Belum Login";
-  const judulTabAktif = document.title || window.location.pathname;
+  // Simpan jenis pelanggaran untuk dipakai saat tombol "Kembali Mengerjakan" diklik
+  pelanggaranTerakhir = jenisPelanggaran;
 
-  // Kirim ke Google Spreadsheet
+  const namaAktif = typeof getSiswaAktif === "function" ? getSiswaAktif() : "Belum Login";
   const namaSiswaKirim = (
     (typeof namaAktif !== "undefined" && namaAktif) ||
     document.getElementById("tka-student-name")?.value ||
     "Tanpa Nama"
   ).trim();
 
-  // >>> TAMBAHAN: Tambahkan keterangan "Akses Terkunci" saat mencapai pelanggaran ke-2 <<<
-  let statusJenisPelanggaran = jenisPelanggaran;
-  if (jumlahPelanggaranTab >= BATAS_PELANGGARAN) {
-    statusJenisPelanggaran = `${jenisPelanggaran} - Akses Terkunci`;
-  }
+  // Tentukan keterangan status untuk pelanggaran ke-1 vs ke-2 (terkunci)
+  const isTerkunci = jumlahPelanggaranTab >= BATAS_PELANGGARAN;
+  const statusJenisPelanggaran = isTerkunci
+    ? `${jenisPelanggaran} - Akses Terkunci`
+    : jenisPelanggaran; // Pelanggaran ke-1: kirim jenis pelanggaran saja
 
+  // 1. Kirim ke Sheet Laporan Pelanggaran
   kirimPelanggaranKeSheet(
     namaSiswaKirim,
     fiturTerakhirDibuka,
@@ -8238,12 +8252,12 @@ function catatPelanggaran(jenisPelanggaran = "Pindah Tab / Kehilangan Fokus") {
     statusJenisPelanggaran
   );
 
-  // Opsional: jika Anda juga ingin mencatat ke sheet Log Aktivitas utama saat terkunci
-  if (jumlahPelanggaranTab >= BATAS_PELANGGARAN && typeof kirimLogAktivitas === "function") {
+  // 2. Kirim ke Sheet Log Aktivitas
+  if (typeof kirimLogAktivitas === "function") {
     kirimLogAktivitas(
       "Pengawas Sistem",
       `Pelanggaran ke-${jumlahPelanggaranTab}: ${jenisPelanggaran}`,
-      "Akses Terkunci"
+      isTerkunci ? "Akses Terkunci" : `Peringatan (${jumlahPelanggaranTab}/${BATAS_PELANGGARAN})`
     );
   }
 
