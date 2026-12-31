@@ -8377,7 +8377,7 @@ clearTimeout(tabBlurTimer);
 // 3. Deteksi saat siswa membuka jendela Google Chrome baru / klik aplikasi lain
 window.addEventListener("blur", () => {
   if (bolehCatatPelanggaran()) {
-    catatPelanggaran("membuka jendela Google Chrome baru / klik aplikasi lain"); // <--- Jenis pelanggaran ditambahkan
+    catatPelanggaran("Membuka jendela Google Chrome baru / klik aplikasi lain"); // <--- Jenis pelanggaran ditambahkan
   }
 });
 
@@ -8395,7 +8395,7 @@ window.addEventListener("resize", () => {
       window.innerHeight < tinggiLayar * 0.80;
 
     if (isSplitScreen && bolehCatatPelanggaran()) {
-      catatPelanggaran("split-screen) / memperkecil jendela browser"); // <--- Jenis pelanggaran ditambahkan
+      catatPelanggaran("Split-screen / Memperkecil jendela browser"); // <--- Jenis pelanggaran ditambahkan
     }
   }, 400);
 });
@@ -8413,7 +8413,7 @@ function cekKeluarFullscreen() {
 
   // Jika tidak lagi fullscreen (dan lolos filter login / jeda / anti double-count), hitung 1 pelanggaran
   if (!isFullscreen && bolehCatatPelanggaran()) {
-    catatPelanggaran("Keluar mode Fullscreen"); // <--- Jenis pelanggaran ditambahkan
+    catatPelanggaran("Keluar mode fullscreen"); // <--- Jenis pelanggaran ditambahkan
   }
 }
 
