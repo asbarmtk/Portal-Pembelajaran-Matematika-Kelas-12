@@ -8287,12 +8287,14 @@ function kirimPelanggaranKeSheet(namaSiswa, judulTab, jumlah, jenisPelanggaran) 
     second: "2-digit"
   });
 
+  // Disesuaikan 100% dengan if (data.isViolationReport) di Apps Script Anda
   const payload = JSON.stringify({
-    waktu: waktuSekarang,
-    nama: namaSiswa || "Tanpa Nama",
-    tab: judulTab || "-",
-    jumlah: jumlah || 0,
-    jenis: jenisPelanggaran || "Lainnya"
+    isViolationReport: true,
+    tanggalWaktu: waktuSekarang,
+    namaSiswa: namaSiswa || "Tanpa Nama",
+    fiturTerakhir: judulTab || "-",
+    jumlahPelanggaran: jumlah || 0,
+    jenisPelanggaran: jenisPelanggaran || "Lainnya"
   });
 
   const blob = new Blob([payload], { type: "text/plain;charset=utf-8" });
