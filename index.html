@@ -4965,12 +4965,11 @@ window.logAksiSiswa = logAksiSiswa;
         if (tab === "home") applyHomeSavedTexts();
         if (tab === "perangkat") renderPerangkatViewer();
         if (tab === "kuis") {
-  if (!quizState.started && !quizState.submitted) {
-    resetQuizToIntro();
-  } else {
-    renderQuizWorkspace();
-  }
-}
+  if (!quizState || quizState.meetingId !== state.meetingId || (!quizState.started && !quizState.submitted)) {
+  resetQuizToIntro();
+} else {
+  renderQuizWorkspace();
+}}
         if (tab === "sumatif") {
           if (!isExamLocked()) resetSumatifToIntro();
           else renderSumatifWorkspace();
@@ -6168,12 +6167,12 @@ function startNewQuizSession() {
 
   const raw = getQuizQuestionsForMeeting(state.meetingId);
   quizState = {
-    meetingId: state.meetingId,
-    started: true, // <-- TAMBAHKAN BARIS INI
-    questions: shuffleArray(raw).map(cloneAndShuffleQuestion),
-    userAnswers: {},
-    submitted: false
-  };
+  meetingId: state.meetingId,
+  started: true,
+  questions: shuffleArray(raw).map(cloneAndShuffleQuestion),
+  userAnswers: {},
+  submitted: false
+};
   renderQuizWorkspace();
 }
 
@@ -6221,6 +6220,15 @@ function startNewQuizSession() {
           `;
           return;
         }
+
+        if (!quizState || quizState.meetingId !== m.id) {
+    resetQuizState(m.id);
+  }
+
+  if (!quizState.started && !quizState.submitted) {
+    resetQuizToIntro();
+    return;
+  }
 
         if (!quizState.started && !quizState.submitted) {
           const rawCount = getQuizQuestionsForMeeting(m.id).length;
@@ -8814,6 +8822,13 @@ window.logoutSiswa = function () {
   localStorage.removeItem("studentClass");
   window.currentStudent = { name: "", class: "" };
   loginViolations = 0;
+
+  if (typeof resetQuizState === "function") {
+    resetQuizState(state.meetingId);
+  }
+  if (typeof resetQuizToIntro === "function") {
+    resetQuizToIntro();
+  }
 
   keluarFullscreenAman();
   tampilkanLayarLogin();
