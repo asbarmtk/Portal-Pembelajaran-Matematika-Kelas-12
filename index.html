@@ -4702,11 +4702,12 @@ const EXPLICIT_QUIZZES_XII = {
       };
 
       let quizState = {
-        meetingId: 1,
-        questions: [],
-        userAnswers: {},
-        submitted: false
-      };
+  meetingId: 1,
+  started: false,   // <-- Tambahkan ini
+  questions: [],
+  userAnswers: {},
+  submitted: false
+};
 
       let sumatifState = {
         packageKey: "harian_bab1",
@@ -4964,9 +4965,12 @@ window.logAksiSiswa = logAksiSiswa;
         if (tab === "home") applyHomeSavedTexts();
         if (tab === "perangkat") renderPerangkatViewer();
         if (tab === "kuis") {
-          if (!quizState.questions.length) startNewQuizSession();
-          else renderQuizWorkspace();
-        }
+  if (!quizState.started && !quizState.submitted) {
+    resetQuizToIntro();
+  } else {
+    renderQuizWorkspace();
+  }
+}
         if (tab === "sumatif") {
           if (!isExamLocked()) resetSumatifToIntro();
           else renderSumatifWorkspace();
@@ -5205,7 +5209,7 @@ if (PetaHalaman[tab]) {
         syncPerangkatSelectors();
         syncQuizSelectors();
         if (state.activeTab === "perangkat") renderPerangkatViewer();
-        if (state.activeTab === "kuis") startNewQuizSession();
+        if (state.activeTab === "kuis") resetQuizToIntro();
       }
 
       function onPerangkatBabChange(babVal) {
@@ -6138,7 +6142,27 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
   return JSON.parse(JSON.stringify(EXPLICIT_QUIZZES_XII[String(meetingId)] || []));
 }
       
-      function startNewQuizSession() {
+      function resetQuizToIntro() {
+  quizState = {
+    meetingId: state.meetingId,
+    started: false,
+    questions: [],
+    userAnswers: {},
+    submitted: false
+  };
+  renderQuizWorkspace();
+}
+
+function startNewQuizSession() {
+  const nameInput = document.getElementById("quiz-student-name");
+  const studentName = (nameInput && nameInput.value.trim()) || "";
+
+  if (!studentName) {
+    showToast("Harap masukkan Nama Santri terlebih dahulu!", "⚠️");
+    if (nameInput) nameInput.focus();
+    return;
+  }
+  
   const m = MEETINGS_XII.find(x => x.id === state.meetingId) || MEETINGS_XII[0];
   logAksiSiswa("mulai_kuis", `Pertemuan ${m.id}`); // <-- TAMBAHKAN INI
 
@@ -6194,6 +6218,35 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
               <textarea id="quiz-json-editor" rows="16" class="w-full p-3.5 rounded-2xl border border-slate-300 font-mono text-xs bg-slate-50">${rawJson}</textarea>
             </div>
           `;
+          return;
+        }
+
+        if (!quizState.started && !quizState.submitted) {
+          const rawCount = getQuizQuestionsForMeeting(m.id).length;
+          ws.innerHTML = `
+            <div class="text-center max-w-2xl mx-auto py-8 space-y-4">
+              <span class="px-3.5 py-1 rounded-full bg-pesantren-100 text-pesantren-900 text-xs font-extrabold">
+                Kuis Formatif • ${m.babTitle}
+              </span>
+              <h3 class="text-xl sm:text-2xl font-extrabold text-pesantren-950">
+                Pertemuan ke-${m.id}: ${m.title}
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Kuis ini terdiri dari <strong>${rawCount} soal multi-tipe standar TKA</strong> (Pilihan Ganda, Benar/Salah, MCMA, dan Menjodohkan). Soal dan pilihan jawaban akan diacak otomatis saat kuis dimulai.
+              </p>
+              <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-pesantren-900 text-left space-y-1">
+                <p class="font-extrabold">📌 Petunjuk Pengerjaan:</p>
+                <p>• Pastikan <strong>Nama Santri</strong> dan <strong>Kelas</strong> di bagian atas sudah terisi dengan benar.</p>
+                <p>• Nilai kuis akan tercatat otomatis di tab <strong>Rekap Nilai & Arsip</strong> setelah dikumpulkan.</p>
+              </div>
+              <div class="pt-3">
+                <button onclick="window.startNewQuizSession()" class="px-7 py-3.5 rounded-2xl bg-pesantren-800 hover:bg-pesantren-900 text-white text-xs sm:text-sm font-extrabold shadow-xl">
+                  🚀 Mulai Kerjakan Kuis Sekarang
+                </button>
+              </div>
+            </div>
+          `;
+          renderMathSafely(ws);
           return;
         }
 
@@ -8112,6 +8165,7 @@ function downloadFromPreviewDOCX() {
         updateTransformLab,
         resetTransformLab,
         startNewQuizSession,
+        resetQuizToIntro,
         toggleQuizEditMode,
         saveCustomQuizJSON,
         submitQuizAnswers,
