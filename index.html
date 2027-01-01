@@ -925,7 +925,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
               <a id="btn-open-gdrive-folder" href="https://drive.google.com/drive/folders/1ktSSy3iMljI0QNhVjdyJNA6maN9O08x5" target="_blank" rel="noopener noreferrer"
-              onclick="jedaDeteksiPelanggaran(30); logAksiSiswa('buka_drive', 'Folder Tugas Google Drive');"
+              onclick="jedaDeteksiPelanggaran(30); logAksiSiswa('buka_drive', 'Folder Tugas');"
               class="px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-pesantren-900 border border-sky-200 text-xs font-extrabold flex items-center gap-1.5">
               <span>📁</span> Buka Folder Google Drive
               </a>
@@ -6140,7 +6140,7 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
       
       function startNewQuizSession() {
   const m = MEETINGS_XII.find(x => x.id === state.meetingId) || MEETINGS_XII[0];
-  logAksiSiswa("mulai_kuis", `Pertemuan ${m.id}: ${m.title.replace(/\$/g, "")}`); // <-- TAMBAHKAN INI
+  logAksiSiswa("mulai_kuis", `Pertemuan ${m.id}`); // <-- TAMBAHKAN INI
 
   const raw = getQuizQuestionsForMeeting(state.meetingId);
   quizState = {
@@ -6285,7 +6285,7 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
   lastQuizResultSnapshot = record;
 
   // <-- TAMBAHKAN INI (langsung menyertakan skor akhirnya di log)
-  logAksiSiswa("selesai_kuis", `Pertemuan ${m.id}: ${m.title.replace(/\$/g, "")} (Skor: ${finalScore}/100)`);
+  logAksiSiswa("selesai_kuis", `Pertemuan ${m.id}, (Skor: ${finalScore}/100)`);
 
   renderQuizWorkspace();
   showToast(`Kuis selesai! Skor Anda: ${finalScore}/100`, "🎉");
@@ -7855,7 +7855,7 @@ function downloadFromPreviewDOCX() {
           btn.innerHTML = `<span>🚀</span> Kirim Tugas ke Google Drive`;
           renderTugasTab();
           if (uploadStatus === "Terkirim ke Drive") {
-            logAksiSiswa("kirim_tugas", `${meeting} — File: ${formattedFileName}`);
+            logAksiSiswa("kirim_tugas", `${meeting}`);
             showToast(`Tugas "${formattedFileName}" berhasil terkirim ke Google Drive!`, "🎉");
           }
         };
