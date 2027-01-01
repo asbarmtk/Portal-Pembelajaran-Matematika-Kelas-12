@@ -4710,7 +4710,8 @@ const EXPLICIT_QUIZZES_XII = {
 };
 
       function resetQuizState(meetingId) {
-  quizState = {
+  lastQuizResultSnapshot = null;
+        quizState = {
     meetingId: meetingId,
     started: false, // Soal disembunyikan sampai tombol Mulai Kuis diklik
     questions: [],
@@ -5243,7 +5244,7 @@ if (PetaHalaman[tab]) {
         syncPerangkatSelectors();
         syncQuizSelectors();
         if (state.activeTab === "perangkat") renderPerangkatViewer();
-        if (state.activeTab === "kuis") startNewQuizSession();
+        if (state.activeTab === "kuis") resetQuizToIntro();
       }
 
       function stepMeeting(delta) {
@@ -6152,6 +6153,7 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
 }
       
       function resetQuizToIntro() {
+        lastQuizResultSnapshot = null;
   quizState = {
     meetingId: state.meetingId,
     started: false,
@@ -8822,6 +8824,24 @@ window.prosesLoginSiswa = function () {
   // Langsung aktifkan mode Fullscreen saat siswa berhasil klik Masuk
   aktifkanFullscreenAman();
 
+  // Pastikan state & tampilan kuis di-reset bersih saat login baru
+  try {
+    if (typeof lastQuizResultSnapshot !== "undefined") {
+      lastQuizResultSnapshot = null;
+    }
+    if (typeof resetQuizState === "function" && typeof state !== "undefined") {
+      resetQuizState(state.meetingId);
+    }
+    if (typeof resetQuizToIntro === "function") {
+      resetQuizToIntro();
+    }
+    // Sinkronkan input nama santri di form kuis jika ada
+    const quizNameInput = document.getElementById("quizStudentName") || document.getElementById("studentNameInput");
+    if (quizNameInput) quizNameInput.value = nama;
+  } catch (e) {
+    console.warn("Gagal reset kuis saat login:", e);
+  }
+
   if (typeof window.kirimLogAktivitas === "function") {
     window.kirimLogAktivitas("Halaman Utama", "Baru Login & Fullscreen Aktif");
   }
@@ -8854,6 +8874,9 @@ window.logoutSiswa = function () {
 
   // 3. Reset state & tampilan kuis agar kembali ke layar pengantar
   try {
+    if (typeof lastQuizResultSnapshot !== "undefined") {
+      lastQuizResultSnapshot = null;
+    }
     if (typeof resetQuizState === "function" && typeof state !== "undefined") {
       resetQuizState(state.meetingId);
     }
