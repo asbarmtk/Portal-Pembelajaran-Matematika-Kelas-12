@@ -8823,13 +8823,6 @@ window.logoutSiswa = function () {
   window.currentStudent = { name: "", class: "" };
   loginViolations = 0;
 
-  if (typeof resetQuizState === "function") {
-    resetQuizState(state.meetingId);
-  }
-  if (typeof resetQuizToIntro === "function") {
-    resetQuizToIntro();
-  }
-
   keluarFullscreenAman();
   tampilkanLayarLogin();
 };
