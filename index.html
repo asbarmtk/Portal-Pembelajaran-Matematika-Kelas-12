@@ -8829,22 +8829,50 @@ window.prosesLoginSiswa = function () {
 
 // === 1. SAAT KLIK TOMBOL LOGOUT ===
 window.logoutSiswa = function () {
-  if (typeof window.kirimLogAktivitas === "function") {
-    window.kirimLogAktivitas("Halaman Utama", "Klik Tombol Logout", "Sudah Logout");
+  // 1. Kirim log aktivitas terlebih dahulu
+  try {
+    if (typeof window.kirimLogAktivitas === "function") {
+      window.kirimLogAktivitas("Halaman Utama", "Klik Tombol Logout", "Sudah Logout");
+    }
+  } catch (e) {
+    console.warn("Gagal kirim log logout:", e);
   }
 
-  // Hapus sesi DULU sebelum keluar fullscreen agar tidak dianggap pelanggaran
-  localStorage.removeItem(LOGIN_STORAGE_KEY);
-  localStorage.removeItem(KELAS_STORAGE_KEY);
+  // 2. Hapus sesi DULU sebelum keluar fullscreen agar tidak dianggap pelanggaran
+  try {
+    if (typeof LOGIN_STORAGE_KEY !== "undefined") localStorage.removeItem(LOGIN_STORAGE_KEY);
+    if (typeof KELAS_STORAGE_KEY !== "undefined") localStorage.removeItem(KELAS_STORAGE_KEY);
+  } catch (e) {}
+
   localStorage.removeItem("studentName");
   localStorage.removeItem("studentClass");
   window.currentStudent = { name: "", class: "" };
-  loginViolations = 0;
 
-  keluarFullscreenAman();
-  tampilkanLayarLogin();
+  if (typeof loginViolations !== "undefined") {
+    loginViolations = 0;
+  }
+
+  // 3. Reset state & tampilan kuis agar kembali ke layar pengantar
+  try {
+    if (typeof resetQuizState === "function" && typeof state !== "undefined") {
+      resetQuizState(state.meetingId);
+    }
+    if (typeof resetQuizToIntro === "function") {
+      resetQuizToIntro();
+    }
+  } catch (e) {
+    console.warn("Gagal reset kuis:", e);
+  }
+
+  // 4. Keluar fullscreen dan tampilkan layar login
+  if (typeof keluarFullscreenAman === "function") {
+    keluarFullscreenAman();
+  }
+  if (typeof tampilkanLayarLogin === "function") {
+    tampilkanLayarLogin();
+  }
 };
-
+    
 // === 2. SAAT MENUTUP TAB ATAU KELUAR DARI WEBSITE ===
 let logKeluarSudahTerkirim = false;
 
@@ -8898,9 +8926,6 @@ window.addEventListener("load", () => {
   if (typeof window.kirimLogAktivitas === "function") {
     window.kirimLogAktivitas("Halaman Utama", "Baru Membuka Aplikasi");
   }
-  
-  resetQuizState(state.meetingId);
-}
 });
 </script>
 </body>
