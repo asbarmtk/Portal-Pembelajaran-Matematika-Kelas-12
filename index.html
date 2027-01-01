@@ -4709,6 +4709,16 @@ const EXPLICIT_QUIZZES_XII = {
   submitted: false
 };
 
+      function resetQuizState(meetingId) {
+  quizState = {
+    meetingId: meetingId,
+    started: false, // Soal disembunyikan sampai tombol Mulai Kuis diklik
+    questions: [],
+    userAnswers: {},
+    submitted: false
+  };
+}
+
       let sumatifState = {
         packageKey: "harian_bab1",
         started: false,
@@ -6201,6 +6211,14 @@ function startNewQuizSession() {
       }
 
       function renderQuizWorkspace() {
+  if (!quizState || quizState.meetingId !== state.meetingId) {
+    resetQuizState(state.meetingId);
+  }
+
+  if (!quizState.started && !quizState.submitted) {
+    resetQuizToIntro();
+    return;
+  }
         const ws = document.getElementById("quiz-workspace");
         if (!ws) return;
         const m = MEETINGS_XII.find(x => x.id === state.meetingId) || MEETINGS_XII[0];
@@ -8880,6 +8898,9 @@ window.addEventListener("load", () => {
   if (typeof window.kirimLogAktivitas === "function") {
     window.kirimLogAktivitas("Halaman Utama", "Baru Membuka Aplikasi");
   }
+  
+  resetQuizState(state.meetingId);
+}
 });
 </script>
 </body>
