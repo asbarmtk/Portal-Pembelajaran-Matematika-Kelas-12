@@ -762,7 +762,7 @@
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
               <span class="text-xs font-extrabold uppercase tracking-wider text-amber-700">Asesmen Sumatif & Persiapan Tes Kemampuan Akademik (TKA)</span>
-              <h2 class="text-lg sm:text-xl font-extrabold text-pesantren-950">Tes Sumatif Harian & Tengah Semester (10 Soal Standar TKA)</h2>
+              <h2 class="text-lg sm:text-xl font-extrabold text-pesantren-950">Tes Sumatif Harian & Tengah Semester</h2>
               <p class="text-xs text-slate-500">10 soal HOTS bervariasi (PG Tunggal, PGK Benar/Salah, MCMA, dan Menjodohkan) lengkap dengan pembahasan komprehensif.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -4094,7 +4094,7 @@ const EXPLICIT_QUIZZES_XII = {
       // =========================================================================
       const SUMATIF_PACKAGES_XII = {
         harian_bab1: {
-          title: "Tes Sumatif Harian Bab 1: Transformasi Fungsi (10 Soal Standar TKA)",
+          title: "Tes Sumatif Harian Bab 1: Transformasi Fungsi",
           semester: "ganjil",
           questions: [
             {
@@ -4192,7 +4192,7 @@ const EXPLICIT_QUIZZES_XII = {
         },
 
         harian_bab2: {
-          title: "Tes Sumatif Harian Bab 2: Kaidah Pencacahan & Faktorial (10 Soal Standar TKA)",
+          title: "Tes Sumatif Harian Bab 2: Kaidah Pencacahan & Faktorial",
           semester: "ganjil",
           questions: [
             {
@@ -4290,7 +4290,7 @@ const EXPLICIT_QUIZZES_XII = {
         },
 
         sts_ganjil: {
-          title: "Sumatif Tengah Semester (STS) Ganjil: Transformasi Fungsi & Pencacahan (10 Soal TKA)",
+          title: "Sumatif Tengah Semester Ganjil: Transformasi Fungsi & Pencacahan",
           semester: "ganjil",
           questions: [
             {
@@ -4388,7 +4388,7 @@ const EXPLICIT_QUIZZES_XII = {
         },
 
         harian_bab3: {
-          title: "Tes Sumatif Harian Bab 3: Permutasi dan Kombinasi (10 Soal Standar TKA)",
+          title: "Tes Sumatif Harian Bab 3: Permutasi dan Kombinasi",
           semester: "genap",
           questions: [
             {
@@ -4486,7 +4486,7 @@ const EXPLICIT_QUIZZES_XII = {
         },
 
         harian_bab4: {
-          title: "Tes Sumatif Harian Bab 4: Peluang Kejadian (10 Soal Standar TKA)",
+          title: "Tes Sumatif Harian Bab 4: Peluang Kejadian",
           semester: "genap",
           questions: [
             {
@@ -6896,7 +6896,7 @@ const record = {
         cachedScores.push(record);
         lastSumatifResultSnapshot = record;
 
-        logAksiSiswa("selesai_ujian", `${pkg.title} (Skor: ${finalScore}/100) — ${lockdownStatus}`);
+        logAksiSiswa("selesai_ujian", `${pkg.title} (Skor: ${finalScore}/100)`);
 
          // --- TAMBAHAN KODE SIMPAN ONLINE KE GOOGLE SHEETS ---
         const urlScript = "https://script.google.com/macros/s/AKfycbwUAvSS8nfkYkIqIvjnljWMVQnhJfE4lUo155VLesu_8h_vv9H7EU4SxFODoYSo0VjUWw/exec";
