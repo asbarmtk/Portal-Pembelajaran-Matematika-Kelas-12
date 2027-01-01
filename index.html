@@ -6169,6 +6169,7 @@ function startNewQuizSession() {
   const raw = getQuizQuestionsForMeeting(state.meetingId);
   quizState = {
     meetingId: state.meetingId,
+    started: true, // <-- TAMBAHKAN BARIS INI
     questions: shuffleArray(raw).map(cloneAndShuffleQuestion),
     userAnswers: {},
     submitted: false
