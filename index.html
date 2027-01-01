@@ -925,9 +925,9 @@
             </div>
             <div class="flex flex-wrap gap-2">
               <a id="btn-open-gdrive-folder" href="https://drive.google.com/drive/folders/1ktSSy3iMljI0QNhVjdyJNA6maN9O08x5" target="_blank" rel="noopener noreferrer"
-                onclick="jedaDeteksiPelanggaran(30)"
-                class="px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-pesantren-900 border border-sky-200 text-xs font-extrabold flex items-center gap-1.5">
-                <span>📁</span> Buka Folder Google Drive
+              onclick="jedaDeteksiPelanggaran(30); logAksiSiswa('buka_drive', 'Folder Tugas Google Drive');"
+              class="px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-pesantren-900 border border-sky-200 text-xs font-extrabold flex items-center gap-1.5">
+              <span>📁</span> Buka Folder Google Drive
               </a>
               <button id="btn-config-gdrive" onclick="window.toggleGdriveConfigPanel()" class="hidden px-3.5 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-extrabold">
                 ⚙️ Atur Link Drive (Mode Guru)
@@ -4897,6 +4897,51 @@ const PetaHalaman = {
   "rekap": ["📊Rekap Nilai", "Melihat Rekap Nilai"],
   "tugas": ["📤Kirim Tugas", "Membuka Form Kirim Tugas"]
 };
+
+      const NamaSubTab = {
+  "promes": "Promes",
+  "modul": "Modul Ajar",
+  "bahan": "Bahan Ajar",
+  "lkpd": "LKPD"
+};
+
+function logAksiSiswa(jenisAksi, detail = "") {
+  const PetaAksi = {
+    // Tab Perangkat Pembelajaran (Promes, Modul, Bahan Ajar, LKPD)
+    "unduh_pdf":      ["📚Perangkat Pembelajaran", `Unduh PDF - ${detail}`, "Sedang Login"],
+    "unduh_word":     ["📚Perangkat Pembelajaran", `Unduh Word - ${detail}`, "Sedang Login"],
+    "pratinjau_file": ["📚Perangkat Pembelajaran", `Pratinjau File - ${detail}`, "Sedang Login"],
+
+    // Tab Kuis
+    "mulai_kuis":     ["✍️Kuis", `Mulai Kuis - ${detail}`, "Sedang Kuis"],
+    "selesai_kuis":   ["✍️Kuis", `Kumpulkan/Selesai Kuis - ${detail}`, "Sedang Login"],
+
+    // Tab Tes Sumatif
+    "mulai_ujian":    ["🎓Tes Sumatif", `Mulai Ujian - ${detail}`, "Sedang Ujian (Lockdown)"],
+    "selesai_ujian":  ["🎓Tes Sumatif", `Selesai Ujian - ${detail}`, "Sedang Login"],
+
+    // Tab Rekap Hasil
+    "unduh_rekap":     ["📊Rekap Nilai", `Unduh Rekap Nilai - ${detail}`, "Sedang Login"],
+    "unduh_hasil_pdf": ["📊Rekap Nilai", `Unduh Hasil Ujian PDF - ${detail}`, "Sedang Login"],
+
+    // Tab Kumpul Tugas
+    "kirim_tugas":    ["📤Kirim Tugas", `Kirim Tugas - ${detail}`, "Sedang Login"],
+    "buka_drive":     ["📤Kirim Tugas", `Buka Google Drive - ${detail}`, "Sedang Login"]
+  };
+
+  const [kategori, judul, status] = PetaAksi[jenisAksi] || ["Aktivitas Lain", detail, "Sedang Login"];
+  kirimLogAktivitas(kategori, judul, status);
+}
+window.logAksiSiswa = logAksiSiswa;
+
+      function getInfoDokumenAktif() {
+  const namaDok = NamaSubTab[state.docSubTab] || state.docSubTab;
+  if (state.docSubTab === "promes") {
+    return `${namaDok} (${state.semester === "ganjil" ? "Ganjil" : "Genap"})`;
+  }
+  const pertemuanAktif = document.getElementById("sel-perangkat-pertemuan")?.value || state.meetingId || "-";
+  return `${namaDok} - Pertemuan ${pertemuanAktif}`;
+}
       
       function switchTab(tab) {
         if (isExamLocked() && examLockConfig.lockPortal && tab !== "sumatif") {
@@ -6094,15 +6139,18 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
 }
       
       function startNewQuizSession() {
-        const raw = getQuizQuestionsForMeeting(state.meetingId);
-        quizState = {
-          meetingId: state.meetingId,
-          questions: shuffleArray(raw).map(cloneAndShuffleQuestion),
-          userAnswers: {},
-          submitted: false
-        };
-        renderQuizWorkspace();
-      }
+  const m = MEETINGS_XII.find(x => x.id === state.meetingId) || MEETINGS_XII[0];
+  logAksiSiswa("mulai_kuis", `Pertemuan ${m.id}: ${m.title.replace(/\$/g, "")}`); // <-- TAMBAHKAN INI
+
+  const raw = getQuizQuestionsForMeeting(state.meetingId);
+  quizState = {
+    meetingId: state.meetingId,
+    questions: shuffleArray(raw).map(cloneAndShuffleQuestion),
+    userAnswers: {},
+    submitted: false
+  };
+  renderQuizWorkspace();
+}
 
       function toggleQuizEditMode() {
         state.quizEditMode = !state.quizEditMode;
@@ -6201,45 +6249,48 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
       }
 
       async function submitQuizAnswers() {
-        const nameInput = document.getElementById("quiz-student-name");
-        const classInput = document.getElementById("quiz-student-class");
-        const studentName = (nameInput && nameInput.value.trim()) || "Santri Kelas XII";
-        const studentClass = (classInput && classInput.value) || "XII-A";
-        const m = MEETINGS_XII.find(x => x.id === state.meetingId) || MEETINGS_XII[0];
+  const nameInput = document.getElementById("quiz-student-name");
+  const classInput = document.getElementById("quiz-student-class");
+  const studentName = (nameInput && nameInput.value.trim()) || "Santri Kelas XII";
+  const studentClass = (classInput && classInput.value) || "XII-A";
+  const m = MEETINGS_XII.find(x => x.id === state.meetingId) || MEETINGS_XII[0];
 
-        let totalPts = 0;
-        const details = quizState.questions.map((q, idx) => {
-          const frac = computeQuestionScoreFraction(q, quizState.userAnswers[idx]);
-          totalPts += frac;
-          return {
-            no: idx + 1,
-            stem: q.stem,
-            earned: Math.round(frac * 100),
-            explanation: q.explanation
-          };
-        });
+  let totalPts = 0;
+  const details = quizState.questions.map((q, idx) => {
+    const frac = computeQuestionScoreFraction(q, quizState.userAnswers[idx]);
+    totalPts += frac;
+    return {
+      no: idx + 1,
+      stem: q.stem,
+      earned: Math.round(frac * 100),
+      explanation: q.explanation
+    };
+  });
 
-        const finalScore = Math.round((totalPts / quizState.questions.length) * 100);
-        quizState.submitted = true;
+  const finalScore = Math.round((totalPts / quizState.questions.length) * 100);
+  quizState.submitted = true;
 
-        const record = {
-          date: new Date().toLocaleString("id-ID"),
-          studentName,
-          studentClass,
-          category: "Kuis Pertemuan",
-          title: `Pertemuan ${m.id}: ${m.title.replace(/\$/g, "")}`,
-          score: finalScore,
-          details
-        };
-        const newId = await dbPut("scores", record);
-        record.id = newId;
-        cachedScores.push(record);
-        lastQuizResultSnapshot = record;
+  const record = {
+    date: new Date().toLocaleString("id-ID"),
+    studentName,
+    studentClass,
+    category: "Kuis Pertemuan",
+    title: `Pertemuan ${m.id}: ${m.title.replace(/\$/g, "")}`,
+    score: finalScore,
+    details
+  };
+  const newId = await dbPut("scores", record);
+  record.id = newId;
+  cachedScores.push(record);
+  lastQuizResultSnapshot = record;
 
-        renderQuizWorkspace();
-        showToast(`Kuis selesai! Skor Anda: ${finalScore}/100`, "🎉");
-      }
+  // <-- TAMBAHKAN INI (langsung menyertakan skor akhirnya di log)
+  logAksiSiswa("selesai_kuis", `Pertemuan ${m.id}: ${m.title.replace(/\$/g, "")} (Skor: ${finalScore}/100)`);
 
+  renderQuizWorkspace();
+  showToast(`Kuis selesai! Skor Anda: ${finalScore}/100`, "🎉");
+}
+      
       // =========================================================================
       // 14. MODE PENGAWAS UJIAN KETAT (EXAM LOCKDOWN) & TES SUMATIF STANDAR TKA
       // =========================================================================
@@ -6634,7 +6685,6 @@ async function startSumatifSession() {
   const pkg = getSumatifPackageData(sumatifState.packageKey);
   const urlScript = "https://script.google.com/macros/s/AKfycbwUAvSS8nfkYkIqIvjnljWMVQnhJfE4lUo155VLesu_8h_vv9H7EU4SxFODoYSo0VjUWw/exec";
 
-  // --- TAMBAHKAN BLOK INI ---
   clearInterval(sumatifState.timerId);
   sumatifState.started = true;
   sumatifState.submitted = false;
@@ -6643,7 +6693,8 @@ async function startSumatifSession() {
   sumatifState.secondsLeft = 30 * 60;
   sumatifState.violations = 0;
   sumatifState.lastViolationAt = 0;
-  // --------------------------
+
+  logAksiSiswa("mulai_ujian", `${pkg.title} (Peserta: ${rawName})`);
 
   syncExamLockdownUI();
   enterExamFullscreenSafely();
@@ -6844,6 +6895,8 @@ const record = {
         record.id = newId;
         cachedScores.push(record);
         lastSumatifResultSnapshot = record;
+
+        logAksiSiswa("selesai_ujian", `${pkg.title} (Skor: ${finalScore}/100) — ${lockdownStatus}`);
 
          // --- TAMBAHAN KODE SIMPAN ONLINE KE GOOGLE SHEETS ---
         const urlScript = "https://script.google.com/macros/s/AKfycbwUAvSS8nfkYkIqIvjnljWMVQnhJfE4lUo155VLesu_8h_vv9H7EU4SxFODoYSo0VjUWw/exec";
@@ -7076,6 +7129,7 @@ const record = {
           showToast("Belum ada data nilai untuk diekspor.", "⚠️");
           return;
         }
+        logAksiSiswa("unduh_rekap", `CSV Rekap (${labelKat})`);
         const header = ["No", "Waktu", "Nama Santri", "Kelas", "Kategori", "Judul Evaluasi", "Status Pengawas", "Skor"];
         const rows = cachedScores.map((s, i) => [
           i + 1,
@@ -7240,22 +7294,24 @@ function syncLkpdInputsToClone(sourceEl, cloneEl) {
 }
       
       function exportCurrentDocPDF() {
-        const container = document.getElementById("perangkat-doc-container");
-        if (!container) return;
-        const fname = state.docSubTab === "promes"
-          ? `Promes_Matematika_XII_${state.semester}.pdf`
-          : `${state.docSubTab.toUpperCase()}_Matematika_XII_Pertemuan_${state.meetingId}.pdf`;
-        generateA4PdfViaVisibleOverlay(container.innerHTML, fname);
-      }
+  const container = document.getElementById("perangkat-doc-container");
+  if (!container) return;
+  logAksiSiswa("unduh_pdf", getInfoDokumenAktif()); // <-- TAMBAHKAN INI
+  const fname = state.docSubTab === "promes"
+    ? `Promes_Matematika_XII_${state.semester}.pdf`
+    : `${state.docSubTab.toUpperCase()}_Matematika_XII_Pertemuan_${state.meetingId}.pdf`;
+  generateA4PdfViaVisibleOverlay(container.innerHTML, fname);
+}
 
-      function printCurrentDocA4() {
-        const container = document.getElementById("perangkat-doc-container");
-        if (!container) return;
-        const fname = state.docSubTab === "promes"
-          ? `Promes_Matematika_XII_${state.semester}.pdf`
-          : `${state.docSubTab.toUpperCase()}_Matematika_XII_Pertemuan_${state.meetingId}.pdf`;
-        openPrintPreviewModal("Pratinjau Perangkat Pembelajaran A4 — Kelas XII", container.innerHTML, fname);
-      }
+function printCurrentDocA4() {
+  const container = document.getElementById("perangkat-doc-container");
+  if (!container) return;
+  logAksiSiswa("pratinjau_file", getInfoDokumenAktif()); // <-- TAMBAHKAN INI
+  const fname = state.docSubTab === "promes"
+    ? `Promes_Matematika_XII_${state.semester}.pdf`
+    : `${state.docSubTab.toUpperCase()}_Matematika_XII_Pertemuan_${state.meetingId}.pdf`;
+  openPrintPreviewModal("Pratinjau Perangkat Pembelajaran A4 — Kelas XII", container.innerHTML, fname);
+}
 
 function generateWordDocxFile(rawHtmlContent, filename) {
         // 1. Bersihkan elemen interaktif (tombol, input/textarea diubah jadi teks kotak)
@@ -7355,6 +7411,7 @@ function generateWordDocxFile(rawHtmlContent, filename) {
      function exportCurrentDocDOCX() {
   const container = document.getElementById("perangkat-doc-container");
   if (!container) return;
+  logAksiSiswa("unduh_word", getInfoDokumenAktif());
   const fname = state.docSubTab === "promes"
     ? `Promes_Matematika_XII_${state.semester}.docx`
     : `${state.docSubTab.toUpperCase()}_Matematika_XII_Pertemuan_${state.meetingId}.docx`;
@@ -7536,12 +7593,14 @@ function downloadFromPreviewDOCX() {
 
       function exportLastQuizResultPDF() {
         if (!lastQuizResultSnapshot) return;
+        logAksiSiswa("unduh_hasil_pdf", `${lastQuizResultSnapshot.title} (Skor: ${lastQuizResultSnapshot.score}/100)`);
         const html = buildScoreReportHTML(lastQuizResultSnapshot);
         generateA4PdfViaVisibleOverlay(html, `Hasil_Kuis_Matematika_XII_${lastQuizResultSnapshot.studentName.replace(/\s+/g, "_")}.pdf`);
       }
 
       function exportLastSumatifResultPDF() {
         if (!lastSumatifResultSnapshot) return;
+        logAksiSiswa("unduh_hasil_pdf", `${lastSumatifResultSnapshot.title} (Skor: ${lastSumatifResultSnapshot.score}/100)`);
         const html = buildScoreReportHTML(lastSumatifResultSnapshot);
         generateA4PdfViaVisibleOverlay(html, `Hasil_Tes_Sumatif_TKA_XII_${lastSumatifResultSnapshot.studentName.replace(/\s+/g, "_")}.pdf`);
       }
@@ -7558,6 +7617,9 @@ function downloadFromPreviewDOCX() {
           showToast("Belum ada data nilai untuk dicetak ke PDF.", "⚠️");
           return;
         }
+
+        logAksiSiswa("unduh_rekap", `PDF Rekap Nilai (${cachedScores.length} data)`);
+        
         const rows = cachedScores.map((s, idx) => `
           <tr class="border-b border-slate-300 text-xs">
             <td class="p-2 text-center">${idx + 1}</td>
@@ -7793,6 +7855,7 @@ function downloadFromPreviewDOCX() {
           btn.innerHTML = `<span>🚀</span> Kirim Tugas ke Google Drive`;
           renderTugasTab();
           if (uploadStatus === "Terkirim ke Drive") {
+            logAksiSiswa("kirim_tugas", `${meeting} — File: ${formattedFileName}`);
             showToast(`Tugas "${formattedFileName}" berhasil terkirim ke Google Drive!`, "🎉");
           }
         };
