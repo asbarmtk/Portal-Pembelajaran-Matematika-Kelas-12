@@ -235,6 +235,29 @@
   overflow-x: hidden;
 }
     }
+    /* Memperjelas (bold) teks berwarna hitam/gelap pada area Bahan Ajar, teks berwarna lain dibiarkan tetap */
+#perangkat-doc-container .text-slate-900,
+#perangkat-doc-container .text-slate-800,
+#perangkat-doc-container .text-slate-700,
+#perangkat-doc-container .text-slate-600,
+#perangkat-doc-container .text-black,
+#perangkat-doc-container .bahan-ajar-content p,
+#perangkat-doc-container .bahan-ajar-content li {
+  color: #000000 !important;
+  font-weight: 700 !important;
+}
+
+/* Memastikan teks yang memang berwarna (biru, merah, hijau, emas, ungu, dll.) tetap warna & bobot aslinya */
+#perangkat-doc-container [class*="text-pesantren-"],
+#perangkat-doc-container [class*="text-sky-"],
+#perangkat-doc-container [class*="text-blue-"],
+#perangkat-doc-container [class*="text-rose-"],
+#perangkat-doc-container [class*="text-amber-"],
+#perangkat-doc-container [class*="text-emerald-"],
+#perangkat-doc-container [class*="text-indigo-"],
+#perangkat-doc-container [class*="text-islamicgold-"] {
+  font-weight: inherit;
+}
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -924,11 +947,13 @@
               <p class="text-xs text-slate-500">Unggah hasil pekerjaan tugas atau scan LKPD (PDF, Foto JPG/PNG, DOCX) langsung ke folder Google Drive guru.</p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <a id="btn-open-gdrive-folder" href="https://drive.google.com/drive/folders/1ktSSy3iMljI0QNhVjdyJNA6maN9O08x5" target="_blank" rel="noopener noreferrer"
-              onclick="jedaDeteksiPelanggaran(30); logAksiSiswa('buka_drive', 'Folder Tugas');"
-              class="px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-pesantren-900 border border-sky-200 text-xs font-extrabold flex items-center gap-1.5">
-              <span>📁</span> Buka Folder Google Drive
-              </a>
+              <a id="btn-open-gdrive-folder"
+   href="https://drive.google.com/drive/folders/1ktSSy3iMljI0QNhVjdyJNA6maN9O08x5"
+   target="_blank" rel="noopener noreferrer"
+   onclick="window.siapkanJedaUnduh(60); logAksiSiswa('buka_drive', 'Folder Tugas');"
+   class="px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-pesantren-900 border border-sky-200 text-xs font-extrabold flex items-center gap-1.5">
+  <span>📁</span> Buka Folder Google Drive
+</a>
               <button id="btn-config-gdrive" onclick="window.toggleGdriveConfigPanel()" class="hidden px-3.5 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-extrabold">
                 ⚙️ Atur Link Drive (Mode Guru)
               </button>
@@ -977,9 +1002,11 @@
 
             <div class="md:col-span-6">
               <label class="block text-xs font-bold text-slate-700 mb-1">Pilih File Tugas (PDF, JPG, PNG, DOCX — Maks 10 MB) *</label>
-              <input type="file" id="tugas-file-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                onclick="jedaDeteksiPelanggaran(30)"
-                class="w-full text-xs text-slate-600 bg-white p-2 rounded-xl border border-slate-300 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-pesantren-100 file:text-pesantren-800 hover:file:bg-pesantren-200" />
+              <input type="file" id="tugas-file-input"
+  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+  onclick="window.siapkanJedaUnduh(60)"
+  onfocus="window.siapkanJedaUnduh(60)"
+  class="w-full text-xs text-slate-600 bg-white p-2 rounded-xl border border-slate-300 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-pesantren-100 file:text-pesantren-800 hover:file:bg-pesantren-200" />
             </div>
             
             <div class="md:col-span-6">
@@ -991,9 +1018,11 @@
               <p class="text-[11px] text-slate-500">
                 ℹ️ File akan otomatis dinamai ulang dengan format <strong>[Kelas]_[Nama]_[Pertemuan]</strong> saat dikirim ke Google Drive guru.
               </p>
-              <button id="btn-submit-tugas" onclick="jedaDeteksiPelanggaran(30); window.submitTugasToDrive()" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-pesantren-800 hover:bg-pesantren-900 text-white text-xs sm:text-sm font-extrabold shadow-lg flex items-center justify-center gap-2">
-                <span>🚀</span> Kirim Tugas ke Google Drive
-              </button>
+              <button id="btn-submit-tugas"
+  onclick="window.siapkanJedaUnduh(60); window.submitTugasToDrive()"
+  class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-pesantren-800 hover:bg-pesantren-900 text-white text-xs sm:text-sm font-extrabold shadow-lg flex items-center justify-center gap-2">
+  <span>🚀</span> Kirim Tugas ke Google Drive
+</button>
             </div>
           </div>
         </div>
@@ -6891,8 +6920,8 @@ async function startSumatifSession() {
         const submitArea = !sumatifState.submitted ? `
           <div class="mt-6 pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
             <span class="text-xs text-slate-500">Periksa seluruh 10 nomor soal sebelum menekan tombol selesai.</span>
-            <button onclick="window.submitSumatifAnswers(false)" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-pesantren-800 hover:bg-pesantren-900 text-white text-xs sm:text-sm font-extrabold shadow-lg">
-              ✅ Selesai & Kumpulkan Jawaban TKA
+            <button onclick="window.jedaDeteksiPelanggaran(10); window.submitSumatifAnswers(false)" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-pesantren-800 hover:bg-pesantren-900 text-white text-xs sm:text-sm font-extrabold shadow-lg">
+            ✅ Selesai & Kumpulkan Jawaban TKA
             </button>
           </div>
         ` : "";
@@ -6922,6 +6951,8 @@ async function startSumatifSession() {
       }
 
       async function submitSumatifAnswers(isAuto = false, autoReason = "") {
+        jedaDeteksiPelanggaran(10);
+        sedangMeninggalkanFullscreenOlehSistem = true;
         clearInterval(sumatifState.timerId);
         const nameInput = document.getElementById("tka-student-name");
         const classInput = document.getElementById("tka-student-class");
@@ -7095,6 +7126,8 @@ const record = {
       }
 
       function downloadSavedFile(id) {
+  siapkanJedaUnduh(10);
+  const item = cachedFiles.find(f => f.id === id);
         const item = cachedFiles.find(f => f.id === id);
         if (!item) return;
         const a = document.createElement("a");
@@ -7207,6 +7240,8 @@ const record = {
       }
 
       function exportScoresCSV() {
+  siapkanJedaUnduh(10);
+  if (!cachedScores.length) { ... }
         if (!cachedScores.length) {
           showToast("Belum ada data nilai untuk diekspor.", "⚠️");
           return;
@@ -7344,6 +7379,15 @@ const record = {
         generateA4PdfViaVisibleOverlay(currentPreviewHTML, currentPreviewFilename);
       }
 
+      function siapkanJedaUnduh(detik = 10) {
+  jedaDeteksiPelanggaran(detik);
+  sedangMeninggalkanFullscreenOlehSistem = true;
+  setTimeout(() => {
+    sedangMeninggalkanFullscreenOlehSistem = false;
+  }, detik * 1000);
+}
+window.siapkanJedaUnduh = siapkanJedaUnduh;
+
 function syncLkpdInputsToClone(sourceEl, cloneEl) {
   const srcInputs = sourceEl.querySelectorAll('input[type="text"]');
   const cloneInputs = cloneEl.querySelectorAll('input[type="text"]');
@@ -7376,6 +7420,8 @@ function syncLkpdInputsToClone(sourceEl, cloneEl) {
 }
       
       function exportCurrentDocPDF() {
+  siapkanJedaUnduh(15);
+  const container = document.getElementById("perangkat-doc-container");
   const container = document.getElementById("perangkat-doc-container");
   if (!container) return;
   logAksiSiswa("unduh_pdf", getInfoDokumenAktif()); // <-- TAMBAHKAN INI
@@ -7491,6 +7537,8 @@ function generateWordDocxFile(rawHtmlContent, filename) {
       }
 
      function exportCurrentDocDOCX() {
+  siapkanJedaUnduh(10);
+  const container = document.getElementById("perangkat-doc-container");
   const container = document.getElementById("perangkat-doc-container");
   if (!container) return;
   logAksiSiswa("unduh_word", getInfoDokumenAktif());
@@ -8594,6 +8642,7 @@ window.addEventListener("blur", () => {
 });
 
 // 4. Deteksi saat siswa membagi dua layar (split-screen) / memperkecil jendela browser
+// (Menggunakan outerWidth/outerHeight agar Zoom In / Zoom Out di luar ujian TIDAK terdeteksi)
 let _timerCekResize = null;
 window.addEventListener("resize", () => {
   clearTimeout(_timerCekResize);
@@ -8601,13 +8650,18 @@ window.addEventListener("resize", () => {
     const lebarLayar = window.screen.availWidth || window.screen.width;
     const tinggiLayar = window.screen.availHeight || window.screen.height;
 
-    // Dianggap split-screen jika lebar < 85% atau tinggi < 80% dari layar penuh
+    // Gunakan outerWidth & outerHeight (ukuran bingkai jendela browser).
+    // Zoom In / Zoom Out hanya mengubah innerWidth/innerHeight, tidak mengubah outerWidth/outerHeight.
+    const lebarJendela = window.outerWidth || window.innerWidth;
+    const tinggiJendela = window.outerHeight || window.innerHeight;
+
+    // Dianggap split-screen jika bingkai jendela < 85% lebar atau < 80% tinggi layar penuh
     const isSplitScreen =
-      window.innerWidth < lebarLayar * 0.85 ||
-      window.innerHeight < tinggiLayar * 0.80;
+      lebarJendela < lebarLayar * 0.85 ||
+      tinggiJendela < tinggiLayar * 0.80;
 
     if (isSplitScreen && bolehCatatPelanggaran()) {
-      catatPelanggaran("Split-screen / Memperkecil jendela browser"); // <--- Jenis pelanggaran ditambahkan
+      catatPelanggaran("Split-screen / Memperkecil jendela browser");
     }
   }, 400);
 });
