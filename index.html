@@ -7127,7 +7127,6 @@ const record = {
 
       function downloadSavedFile(id) {
   siapkanJedaUnduh(10);
-  const item = cachedFiles.find(f => f.id === id);
         const item = cachedFiles.find(f => f.id === id);
         if (!item) return;
         const a = document.createElement("a");
@@ -7241,11 +7240,11 @@ const record = {
 
       function exportScoresCSV() {
   siapkanJedaUnduh(10);
-  if (!cachedScores.length) { ... }
         if (!cachedScores.length) {
           showToast("Belum ada data nilai untuk diekspor.", "⚠️");
           return;
         }
+        
         logAksiSiswa("unduh_rekap", `CSV Rekap (${labelKat})`);
         const header = ["No", "Waktu", "Nama Santri", "Kelas", "Kategori", "Judul Evaluasi", "Status Pengawas", "Skor"];
         const rows = cachedScores.map((s, i) => [
@@ -7422,7 +7421,6 @@ function syncLkpdInputsToClone(sourceEl, cloneEl) {
       function exportCurrentDocPDF() {
   siapkanJedaUnduh(15);
   const container = document.getElementById("perangkat-doc-container");
-  const container = document.getElementById("perangkat-doc-container");
   if (!container) return;
   logAksiSiswa("unduh_pdf", getInfoDokumenAktif()); // <-- TAMBAHKAN INI
   const fname = state.docSubTab === "promes"
@@ -7538,7 +7536,6 @@ function generateWordDocxFile(rawHtmlContent, filename) {
 
      function exportCurrentDocDOCX() {
   siapkanJedaUnduh(10);
-  const container = document.getElementById("perangkat-doc-container");
   const container = document.getElementById("perangkat-doc-container");
   if (!container) return;
   logAksiSiswa("unduh_word", getInfoDokumenAktif());
